@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import demo from '../src/demo.json' with { type: 'json' };
+import copy from '../src/preview-copy.json' with { type: 'json' };
+import { renderPreview, renderOverview, renderDetail, buildTokenSeries, quotaEfficiencyPoints } from '../src/preview.mjs';
+test('Token Trends preserves model totals and supports independently hidden series', () => {
+  for (const period of ['day','week']) for (const language of ['en','zh-cn','zh-tw']) {
+    const data = demo[period], series = buildTokenSeries(data);
+    assert.deepEqual(series,buildTokenSeries(data),'fictional series are deterministic');
+    series.forEach((values,index) => {
+      assert.equal(values.length,data.requests.length);
+      assert.equal(values.reduce((a,b) => a+b,0),data.tokens[index]);
+      assert.ok(values.every(value => Number.isInteger(value) && value >= 0));
+    });
+    const markup = renderOverview(period,language);
+    assert.equal((markup.match(/data-token-area=/g) || []).length,3);
+    assert.equal((markup.match(/data-token-series=/g) || []).length,3);
+    for (const color of ['#cfe3fc','#387ff5','#234f91']) assert.ok(markup.includes(color));
+    assert.match(markup,/role="img" aria-label=/);
+    assert.doesNotMatch(markup,/NaN|undefined|keeper-stat|<img/);
+    assert.doesNotMatch(renderOverview(period,language,[1]),/data-token-area="1"/);
+    const empty = renderOverview(period,language,[0,1,2]);
+    assert.doesNotMatch(empty,/data-token-area=|NaN|undefined/);
+    assert.equal((empty.match(/aria-pressed="false"/g) || []).length,3);
+    assert.match(renderPreview('overview',period,language).accent,/token-activity-heatmap/);
+  }
+});
+const views = ['overview','realtime','analysis','request-events','credentials','quota-history'];
+
+test('credentials expose three providers and quota history uses the actual per-point chart series', () => {
+  for (const language of ['en','zh-cn','zh-tw']) {
+    const cards = renderPreview('credentials','day',language);
+    assert.match(cards.main,/Codex/);
+    assert.match(cards.accent,/Claude/);
+    assert.match(cards.third,/Antigravity/);
+    assert.doesNotMatch(cards.main+cards.accent+cards.third,/undefined|NaN/);
+    for (const period of ['day','week']) {
+      const data = demo[period], points = quotaEfficiencyPoints(data);
+      assert.equal(data.quota[0],100);
+      assert.equal(data.quotaObservations[0],100);
+      assert.equal(data.quotaObservations.at(-1),41);
+      assert.equal(points.length,59);
+      assert.equal(points[0].remaining,99);
+      assert.equal(points.at(-1).remaining,41);
+      assert.equal(points.filter(point=>!point.direct).length,5);
+      assert.ok(points.filter(point=>point.direct).length/points.length>.8);
+      assert.ok(points.every((point,index)=>index===0||point.remaining===points[index-1].remaining-1));
+      assert.ok(Math.abs(points.reduce((sum,point)=>sum+point.tokens,0)-data.quotaTokens.reduce((a,b)=>a+b,0)*1e6)<.001);
+      assert.ok(Math.abs(points.reduce((sum,point)=>sum+point.cost,0)-data.quotaCost)<.000001);
+      const chart = renderPreview('quota-history',period,language).main;
+      assert.match(chart,/data-quota-series="tokens"/);
+      assert.match(chart,/data-quota-series="cost"/);
+      assert.match(chart,/data-quota-series="remaining" data-start="100" data-end="41" d="M38 20\.00 /);
+      assert.match(chart,/L382 84\.90/);
+      assert.equal((chart.match(/data-quota-series="tokens"/g)||[]).length,16);
+      assert.equal((chart.match(/data-observation="direct"/g)||[]).length,14);
+      assert.equal((chart.match(/data-observation="averaged"/g)||[]).length,2);
+      const bars = [...chart.matchAll(/<rect data-quota-series="tokens"[^>]*>/g)].map(([tag]) => ({x:Number(tag.match(/\sx="([^"]+)"/)[1]),width:Number(tag.match(/\swidth="([^"]+)"/)[1])}));
+      const step = bars[1].x-bars[0].x;
+      assert.ok(bars.every((bar,index)=>Math.abs(bar.width-bars[0].width)<1e-8 && (index===0 || Math.abs(bar.x-bars[index-1].x-step)<1e-8)),'all 16 bars have equal width and spacing');
+      const costPath = chart.match(/data-quota-series="cost" d="([^"]+)"/)[1];
+      assert.equal((costPath.match(/C/g)||[]).length,15,'cost curve follows the same 16 displayed positions');
+      const centers = bars.map(bar=>(bar.x+bar.width/2).toFixed(2));
+      const costCenters = [...costPath.matchAll(/[MC]([^MC]+)/g)].map(([,coordinates])=>Number(coordinates.trim().split(/\s+/).at(-2)).toFixed(2));
+      const remainingPath = chart.match(/data-quota-series="remaining"[^>]* d="([^"]+)"/)[1];
+      const remainingCenters = [...remainingPath.matchAll(/[ML]([^ML]+)/g)].slice(1,-1).map(([,coordinates])=>Number(coordinates.trim().split(/\s+/)[0]).toFixed(2));
+      assert.deepEqual(costCenters,centers,'cost samples align with bar centers');
+      assert.deepEqual(remainingCenters,centers,'remaining samples align with bar centers');
+      assert.match(renderPreview('quota-history',period,language).accent,/59%/);
+      assert.doesNotMatch(chart,/NaN|undefined/);
+    }
+  }
+});
+test('both model-speed charts use the requested names, precision and bounded bar widths', () => {
+  for (const language of ['en','zh-cn','zh-tw']) {
+    for (const markup of [renderPreview('realtime','day',language).accent,renderDetail('realtime','day',language)]) {
+      for (const name of ['GPT 6 Astra','Claude Opus 5.5','Gemini 4 Carbon']) assert.ok(markup.includes(name));
+      for (const speed of ['23.9','51.63','50.96']) assert.ok(markup.includes(`${speed} <small>t/s</small>`));
+      const widths = [...markup.matchAll(/width:([\d.]+)%;background:/g)].map(match => Number(match[1]));
+      assert.equal(widths.length,3);
+      assert.ok(widths.every(width => width >= 0 && width <= 100));
+      assert.equal(Math.max(...widths),100);
+    }
+  }
+});
+test('demo fixtures keep account usage within the aggregate and current quotas consistent', () => {
+  for (const range of ['day','week']) {
+    const data = demo[range];
+    assert.equal(data.tokens.length,demo.models.length);
+    assert.equal(data.costs.length,demo.models.length);
+    assert.equal(data.quota.length,data.quotaTokens.length);
+    assert.equal(data.quota.at(-1),demo.credentials[0].remaining);
+    assert.ok(data.quota.every(value => value >= 0 && value <= 100));
+    assert.ok(data.quotaTokens.reduce((a,b) => a+b,0)*1e6 <= data.tokens[0]);
+    assert.ok(data.quotaCost <= data.costs[0]);
+    assert.ok(data.events.every(event => event.model < demo.models.length && event.tokens >= 0 && event.ttft <= event.latency));
+  }
+});
+test('every demo renders accessible, localized markup without raster imagery', () => {
+  for (const language of Object.keys(copy)) {
+    assert.deepEqual(Object.keys(copy[language]).sort(),Object.keys(copy.en).sort());
+    for (const range of ['day','week']) for (const view of views) {
+      const { main,accent } = renderPreview(view,range,language);
+      assert.ok(main.length > 100 && accent.length > 100);
+      assert.doesNotMatch(main+accent, /<img|data:image|NaN|undefined/);
+      if ((main+accent).includes('<svg')) assert.match(main+accent,/role="img" aria-label="[^"]+"/);
+    }
+  }
+});
+test('time ranges and record/model selection change the rendered data', () => {
+  const day = renderPreview('overview','day');
+  const week = renderPreview('overview','week');
+  assert.notEqual(day.main,week.main);
+  assert.match(day.main, /18\.42M/);
+  assert.match(renderPreview('request-events','day','en',{record:2}).accent,/4,102/);
+  assert.match(renderPreview('analysis','day','en',{model:1}).main,/data-model="1" aria-pressed="true"/);
+});
