@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {launchBrowser}=await import(process.env.BROWSER_TEST_RUNTIME);
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const views=['overview','realtime','analysis','request-events','credentials','quota-history'];
+for(const engine of ['chromium','webkit']){
+ const browser=await launchBrowser(engine);
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:900},reducedMotion:'reduce'});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.route('https://keeper.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
+  await page.goto('https://keeper.test/?lang=en');
+  for(const width of [390,728,1280,1440,1920]){
+   await page.setViewportSize({width,height:900});
+   for(const language of ['en','zh-cn','zh-tw']){
+    await page.locator('#language').click();await page.locator(`[data-language="${language}"]`).click();
+    const sizes=[];
+    for(const view of views){
+     await page.locator('#tab-'+view).click();
+     sizes.push(await page.evaluate(()=>({height:document.querySelector('#screen').getBoundingClientRect().height,next:document.querySelector('#details').getBoundingClientRect().top+scrollY})));
+     const indicator=await page.evaluate(()=>{const a=document.querySelector('[role="tab"][aria-selected="true"]').getBoundingClientRect(),b=document.querySelector('.tab-indicator').getBoundingClientRect();return Math.abs(a.left-b.left)<2&&Math.abs(a.top-b.top)<2&&Math.abs(a.width-b.width)<2&&Math.abs(a.height-b.height)<2});
+     assert.ok(indicator,`${engine}/${width}/${language}/${view}: indicator matches selected tab`);
+     assert.equal(await page.locator('#screen').evaluate(el=>el.getAnimations().length),0,'reduced motion skips transitions');
+    }
+    assert.ok(Math.max(...sizes.map(s=>s.height))-Math.min(...sizes.map(s=>s.height))<=1,`${engine}/${width}/${language}: stable stage height`);
+    assert.ok(Math.max(...sizes.map(s=>s.next))-Math.min(...sizes.map(s=>s.next))<=1,`${engine}/${width}/${language}: following section does not jump`);
+    assert.equal(await page.locator('.product-stage').count(),1,'measurement clones are removed');
+   }
+   console.log(`PASS ${engine}/${width}: six tabs × three locales, stable section positions, responsive indicator`);
+  }
+  await page.locator('footer .brand').click();
+  await page.waitForFunction(()=>scrollY<1);
+  assert.ok(await page.locator('header').evaluate(el=>el.getBoundingClientRect().top>=0),'return-to-top includes navigation');
+  assert.equal(await page.locator('#detail-diagnostics').evaluate(el=>getComputedStyle(el).scale),'0.8','approved chart scale is unchanged');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const animationCount=await page.evaluate(()=>{document.querySelector('#tab-overview').click();return {panel:document.querySelector('#screen').getAnimations().length,indicator:document.querySelector('.tab-indicator').getAnimations().length}});
+  assert.equal(animationCount.panel,1);assert.equal(animationCount.indicator,1);
+  await page.evaluate(()=>{for(const view of ['realtime','analysis','credentials']) document.querySelector('#tab-'+view).click()});
+  await page.waitForFunction(()=>!document.querySelector('#screen').getAnimations().length&&!document.querySelector('.tab-indicator').getAnimations().length);
+  assert.equal(await page.locator('#screen').getAttribute('data-view'),'credentials','rapid switches finish on latest tab');
+  await page.evaluate(()=>document.querySelector('#tab-overview').click());
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>!document.querySelector('#screen').getAnimations().length&&!document.querySelector('.tab-indicator').getAnimations().length);
+  assert.deepEqual(errors,[]);
+  console.log(`PASS ${engine}: transitions, rapid switching, reduced-motion changes and complete return-to-top`);
+  await page.close();
+ }finally{await browser.close()}
+}
