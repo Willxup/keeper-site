@@ -1,0 +1,18 @@
+# Generated site output (including the earlier root-level output)
+/dist/
+/index.html
+
+# Local dependencies, tooling state and disposable reports
+/node_modules/
+/.wrangler/
+/coverage/
+/test-results/
+/playwright-report/
+/.cache/
+*.log
+.DS_Store
+
+# Local environment files
+/.env
+/.env.*
+!/.env.example
