@@ -1,0 +1,29 @@
+{
+ "en": {
+  "seeOriginal":"See the full product view", "interfaceDetail":"Inside Keeper",
+  "view-overview":"The big picture.\nAt a glance.", "description-overview":"From total requests to the rhythm of daily activity. Your history becomes something you can see.",
+  "view-realtime":"Find the slow.\nUnderstand the flow.", "description-realtime":"First-token latency, response time, and model speed. Look beyond a single average.",
+  "view-analysis":"Follow every\ntoken's path.", "description-analysis":"See which models shape your usage, and how the balance changes over time.",
+  "view-request-events":"Behind the totals,\nevery request.", "description-request-events":"Go from a pattern to a record. Inspect performance, tokens, cache, and request outcomes.",
+  "view-credentials":"Know what's ready.\nBefore you call.", "description-credentials":"Bring credential health and remaining limits into the same picture.",
+  "view-quota-history":"Every percentage.\nA little more context.", "description-quota-history":"Turn a remaining limit into a history of usage. Explore Codex cycle efficiency, one interval at a time."
+ },
+ "zh-cn": {
+  "seeOriginal":"查看完整产品界面", "interfaceDetail":"Keeper 产品细节",
+  "view-overview":"把全局，\n收进一眼。", "description-overview":"从累计请求，到每天的活动节奏。让原本零散的使用记录，成为清晰可见的轨迹。",
+  "view-realtime":"找到延迟，\n看清流向。", "description-realtime":"首字延迟、响应耗时与模型速度。请求表现，不应该只由一个平均值概括。",
+  "view-analysis":"每一份消耗，\n都有去向。", "description-analysis":"哪些模型构成了你的主要用量？消耗如何随时间变化？从分布中找到答案。",
+  "view-request-events":"数字背后，\n是每一次请求。", "description-request-events":"从趋势走进记录。查看请求表现、Token、缓存与结果，让排查有据可循。",
+  "view-credentials":"调用之前，\n心中有数。", "description-credentials":"将凭证健康与剩余限额放在一起，了解哪些可用、哪些需要留意。",
+  "view-quota-history":"每个百分比，\n不止一个数字。", "description-quota-history":"将剩余限额变成可回看的用量历史，逐段了解 Codex 周期中的消耗与效率。"
+ },
+ "zh-tw": {
+  "seeOriginal":"檢視完整產品介面", "interfaceDetail":"Keeper 產品細節",
+  "view-overview":"把全局，\n收進一眼。", "description-overview":"從累計請求，到每天的活動節奏。讓原本零散的使用紀錄，成為清晰可見的軌跡。",
+  "view-realtime":"找到延遲，\n看清流向。", "description-realtime":"首字延遲、回應耗時與模型速度。請求表現，不應該只由一個平均值概括。",
+  "view-analysis":"每一份消耗，\n都有去向。", "description-analysis":"哪些模型構成了你的主要用量？消耗如何隨時間變化？從分布中找到答案。",
+  "view-request-events":"數字背後，\n是每一次請求。", "description-request-events":"從趨勢走進紀錄。檢視請求表現、Token、快取與結果，讓排查有據可循。",
+  "view-credentials":"呼叫之前，\n心中有數。", "description-credentials":"將憑證健康與剩餘配額放在一起，瞭解哪些可用、哪些需要留意。",
+  "view-quota-history":"每個百分比，\n不只一個數字。", "description-quota-history":"將剩餘配額變成可回顧的用量歷史，逐段瞭解 Codex 週期中的消耗與效率。"
+ }
+}
