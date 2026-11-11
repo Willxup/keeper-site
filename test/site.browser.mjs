@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const { launchBrowser } = await import(process.env.BROWSER_TEST_RUNTIME);
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
 const demo = JSON.parse(await readFile(new URL('../src/demo.json', import.meta.url), 'utf8'));
 const views = ['overview', 'realtime', 'analysis', 'request-events', 'credentials', 'quota-history'];
 assert.ok(!/data:image\/(png|webp|jpeg)|assets\/screenshots|CLIProxyAPI Integration/.test(html));

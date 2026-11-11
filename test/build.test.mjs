@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFile, readdir} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const root = new URL('../', import.meta.url);
+
+test('build publishes only the self-contained HTML into dist', async () => {
+  const output = execFileSync(process.execPath, [fileURLToPath(new URL('build.mjs', root))], {
+    cwd: fileURLToPath(new URL('test/', root)),
+    encoding: 'utf8'
+  });
+  assert.match(output, /Built dist\/index\.html/);
+  assert.deepEqual(await readdir(new URL('dist/', root)), ['index.html']);
+  const html = await readFile(new URL('dist/index.html', root), 'utf8');
+  assert.match(html, /<!doctype html>/i);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
+  assert.match(html, /data-quota-series="remaining" data-start="100" data-end="41"/);
+  assert.doesNotMatch(html, /asset:logo|asset:favicon|\/\* (?:STYLES|APP|COPY|PREVIEW_RENDERER|LOGIN_BACKDROP) \*\//);
+});

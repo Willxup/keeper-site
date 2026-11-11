@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {launchBrowser}=await import(process.env.BROWSER_TEST_RUNTIME);
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
 const views=['overview','realtime','analysis','request-events','credentials','quota-history'];
 for(const engine of ['chromium','webkit']){
  const browser=await launchBrowser(engine);

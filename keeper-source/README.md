@@ -14,5 +14,5 @@ The site build reads these local copies, not a neighboring Keeper checkout:
 
 The TypeScript and SCSS files are build inputs for extraction, not a separate
 application. Their imports are not compiled; no Keeper backend, React install,
-database, or sibling repository is required. The generated `index.html` embeds
+database, or sibling repository is required. The generated `dist/index.html` embeds
 all required artwork, styles, and scripts.
