@@ -9,16 +9,6 @@ const svg = (body, label, viewBox = '0 0 400 140') => `<svg viewBox="${viewBox}"
 const grid = () => [20, 60, 100].map(y => `<path d="M10 ${y}H390" class="plot-grid"/>`).join('');
 const axis = (t, period) => `<div class="plot-axis"><span>${t[period === 'day' ? 'axisDayStart' : 'axisWeekStart']}</span><span>${t[period === 'day' ? 'axisDayEnd' : 'axisWeekEnd']}</span></div>`;
 const header = title => `<div class="demo-card-heading">${title}</div>`;
-// 图标路径与 Keeper 的 IconSatellite / IconDiamond 保持一致。
-const statIcons = {
-  requests: '<path d="m13.5 6.5-3.148-3.148a1.205 1.205 0 0 0-1.704 0L6.352 5.648a1.205 1.205 0 0 0 0 1.704L9.5 10.5"/><path d="M16.5 7.5 19 5"/><path d="m17.5 10.5 3.148 3.148a1.205 1.205 0 0 1 0 1.704l-2.296 2.296a1.205 1.205 0 0 1-1.704 0L13.5 14.5"/><path d="M9 21a6 6 0 0 0-6-6"/><path d="M9.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l4.296-4.296a1.205 1.205 0 0 0 0-1.704l-2.296-2.296a1.205 1.205 0 0 0-1.704 0z"/>',
-  tokens: '<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>',
-  rpm: '<path d="M10 2h4m-2 12 3-3"/><circle cx="12" cy="14" r="8"/>',
-  tpm: '<path d="M16 7h6v6m0-6-8.5 8.5-5-5L2 17"/>',
-  cache: '<path d="m19 5-14 14"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
-  cost: '<path d="M12 2v20m5-17H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'
-};
-const statHeader = (title,icon) => `<div class="stat-heading"><span>${title}</span><span class="stat-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${statIcons[icon]}</svg></span></div>`;
 const metric = (label, value, tint = '') => `<div class="mini-metric"><span>${label}</span><strong${tint ? ` style="color:${color(tint)}"` : ''}>${value}</strong></div>`;
 function lineChart(values, tint, label, fixedMax) {
   const max = fixedMax || Math.max(...values) * 1.12;

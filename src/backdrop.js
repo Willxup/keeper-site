@@ -84,10 +84,10 @@ const fragmentSource = `
   }
 `;
 
-function createRenderer(canvas: HTMLCanvasElement) {
+function createRenderer(canvas                   ) {
   const gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: false, powerPreference: 'low-power' });
   if (!gl) return null;
-  const shaders: WebGLShader[] = [];
+  const shaders                = [];
   const program = gl.createProgram();
   const buffer = gl.createBuffer();
   const dispose = () => {
@@ -97,7 +97,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
   };
   try {
     if (!program || !buffer) throw new Error('Background resources unavailable');
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]] as const) {
+    for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]         ) {
       const shader = gl.createShader(type);
       if (!shader) throw new Error('Background shader unavailable');
       shaders.push(shader);
@@ -116,7 +116,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     const uniforms = Object.fromEntries(['time', 'aspect', 'dark', 'pointer'].map(name => [name, gl.getUniformLocation(program, name)]));
     return {
-      render(seconds: number, width: number, height: number, pointer: readonly number[]) {
+      render(seconds        , width        , height        , pointer                   ) {
         // 柔和光带不需要按屏幕 DPR 放大；限制像素数和帧率，兼顾手机功耗。
         const scale = Math.min(1, 1280 / width, 900 / height);
         const bufferWidth = Math.max(1, Math.round(width * scale));
@@ -140,8 +140,8 @@ function createRenderer(canvas: HTMLCanvasElement) {
   }
 }
 
-export function mountLoginBackdrop(host: HTMLDivElement, canvas: HTMLCanvasElement) {
-  let renderer: ReturnType<typeof createRenderer> = null;
+export function mountLoginBackdrop(host                , canvas                   ) {
+  let renderer                                    = null;
   try { renderer = createRenderer(canvas); } catch { /* WebGL 被禁用时继续使用 CSS 背景。 */ }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
@@ -152,7 +152,7 @@ export function mountLoginBackdrop(host: HTMLDivElement, canvas: HTMLCanvasEleme
   const pointer = [0, 0];
   const targetPointer = [0, 0];
   const render = () => renderer?.render(seconds, width, height, pointer);
-  const animate = (now: number) => {
+  const animate = (now        ) => {
     if (now - previousTime >= 1000 / 30) {
       seconds += previousTime ? Math.min((now - previousTime) / 1000, 0.1) : 0;
       previousTime = now;
@@ -175,13 +175,13 @@ export function mountLoginBackdrop(host: HTMLDivElement, canvas: HTMLCanvasEleme
     height = Math.max(host.clientHeight, 1);
     render();
   };
-  const onPointerMove = (event: PointerEvent) => {
+  const onPointerMove = (event              ) => {
     if (reducedMotion.matches) return;
     targetPointer[0] = event.clientX / window.innerWidth * 2 - 1;
     targetPointer[1] = 1 - event.clientY / window.innerHeight * 2;
   };
   // GPU 上下文丢失时立即恢复 CSS 动画；恢复后重建资源，不干扰登录表单。
-  const onContextLost = (event: Event) => {
+  const onContextLost = (event       ) => {
     event.preventDefault();
     cancelAnimationFrame(frame);
     renderer?.dispose();
