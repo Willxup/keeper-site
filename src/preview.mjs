@@ -55,31 +55,46 @@ function speeds(data, t, scope = 'stage') {
   const topTick = Math.ceil(maximum / 10) * 10;
   return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span></span><div><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div><span></span></div></div>`;
 }
-function donut(data, t, selected) {
-  const total = sum(data.tokens);
+function donut(data, t, selected, scope = 'analysis') {
+  const total = sum(data.tokens), totalCost = sum(data.costs);
   let offset = 0;
-  const rings = demo.models.map((model,index) => {
+  const rings = demo.models.map((model, index) => {
     const fraction = data.tokens[index] / total;
-    const html = `<circle cx="70" cy="70" r="50" fill="none" stroke="${color(model.color)}" stroke-width="16" pathLength="100" stroke-dasharray="${Math.max(0,fraction*100-1.5)} ${100-fraction*100+1.5}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)" opacity="${selected < 0 || selected === index ? 1 : .17}"><title>${model.name}: ${(fraction*100).toFixed(1)}%</title></circle>`;
-    offset += fraction*100;
+    const active = selected < 0 || selected === index;
+    const html = `<circle cx="70" cy="70" r="50" fill="none" stroke="${color(model.color)}" stroke-width="${selected === index ? 18 : 15}" pathLength="100" stroke-dasharray="${Math.max(0, fraction * 100 - 1.6)} ${100 - fraction * 100 + 1.6}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)" opacity="${active ? 1 : .18}"><title>${model.name}: ${compact(data.tokens[index])} (${(fraction * 100).toFixed(1)}%) · $${data.costs[index].toFixed(2)}</title></circle>`;
+    offset += fraction * 100;
     return html;
   }).join('');
-  const center = selected < 0 ? total : data.tokens[selected];
-  return `<div class="distribution-layout">${svg(`${rings}<text x="70" y="69" text-anchor="middle" class="donut-value">${compact(center)}</text><text x="70" y="85" text-anchor="middle" class="plot-label">TOKENS</text>`,t.distribution,'0 0 140 140')}<div class="model-legend">${demo.models.map((model,index) => `<button data-model="${index}" aria-pressed="${selected === index}"><i class="demo-dot" style="--series:${color(model.color)}"></i><span>${model.name}</span><strong>${(data.tokens[index]/total*100).toFixed(1)}%</strong></button>`).join('')}</div></div>`;
+  const centerTokens = selected < 0 ? total : data.tokens[selected];
+  const centerSub = selected < 0 ? `$${totalCost.toFixed(2)}` : `$${data.costs[selected].toFixed(2)} · ${(data.tokens[selected] / total * 100).toFixed(1)}%`;
+  const legend = demo.models.map((model, index) => {
+    const share = (data.tokens[index] / total * 100).toFixed(1);
+    return `<button type="button" data-model="${index}" aria-pressed="${selected === index}" style="--series:${color(model.color)}"><div class="model-rank-top"><span class="model-rank-num">${index + 1}</span>${providerBrandIcon(model.provider, model.name, `${scope}-mdl-${index}`)}<span class="model-rank-name">${model.name}</span><strong>${share}%</strong></div><div class="model-rank-bar"><i style="width:${share}%"></i></div><div class="model-rank-meta"><span>${compact(data.tokens[index])} Tokens</span><span>$${data.costs[index].toFixed(2)}</span></div></button>`;
+  }).join('');
+  return `<div class="distribution-layout">${svg(`<circle cx="70" cy="70" r="50" fill="none" stroke="var(--soft)" stroke-width="15"/>${rings}<text x="70" y="67" text-anchor="middle" class="donut-value">${compact(centerTokens)}</text><text x="70" y="83" text-anchor="middle" class="plot-label">${centerSub}</text>`, t.distribution, '0 0 140 140')}<div class="model-legend">${legend}</div></div>`;
 }
-function stackedBars(data,t,selected) {
-  const max = Math.max(...data.requests);
-  const total = sum(data.tokens);
-  const width = 350 / data.requests.length;
-  const bars = data.requests.map((value,index) => {
-    let base = 120;
-    return demo.models.map((model,m) => {
-      const height = value/max*105*data.tokens[m]/total;
+function stackedBars(data, t, selected) {
+  const series = buildTokenSeries(data);
+  const bucketTotals = data.requests.map((_, i) => sum(series.map(vals => vals[i])));
+  const peak = Math.max(1, ...bucketTotals);
+  const ceiling = Math.ceil(peak * 1.1 / 500000) * 500000;
+  const step = 348 / data.requests.length;
+  const gridLines = [0, 0.5, 1].map(frac => {
+    const y = +(124 - frac * 102).toFixed(1);
+    return `<path d="M44 ${y}H394" class="plot-grid"/><text x="38" y="${y + 3.5}" text-anchor="end" class="plot-label">${frac === 0 ? '0' : compact(ceiling * frac)}</text>`;
+  }).join('');
+  const bars = data.requests.map((_, index) => {
+    let base = 124;
+    return demo.models.map((model, m) => {
+      const val = series[m][index];
+      const height = Math.max(1.5, val / ceiling * 102);
       base -= height;
-      return `<rect x="${25+index*width}" y="${base}" width="${width*.6}" height="${height}" rx="1.5" fill="${color(model.color)}" opacity="${selected < 0 || selected === m ? .9 : .15}"><title>${model.name} · ${index+1}: ${compact(Math.round(data.tokens[m]*value/sum(data.requests)))}</title></rect>`;
+      const y = base;
+      base -= 0.9;
+      return `<rect x="${(48 + index * step).toFixed(1)}" y="${y.toFixed(1)}" width="${(step * 0.62).toFixed(1)}" height="${height.toFixed(1)}" rx="2" fill="${color(model.color)}" opacity="${selected < 0 || selected === m ? .92 : .16}"><title>${model.name} · ${compact(val)} Tokens</title></rect>`;
     }).join('');
   }).join('');
-  return svg(grid()+bars,t.tokenTrend);
+  return svg(gridLines + bars, t.tokenTrend, '0 0 400 136');
 }
 function requestTable(data,t,selected) {
   return `<div class="demo-table-wrap"><table class="demo-table"><thead><tr><th>${t.time}</th><th>${t.model}</th><th>${t.status}</th><th>Tokens</th></tr></thead><tbody>${data.events.map((event,index) => `<tr class="${selected === index ? 'record-selected' : ''}"><td><button data-record="${index}" aria-pressed="${selected === index}" aria-label="${t.viewRecord} ${event.time}">${event.time}</button></td><td>${demo.models[event.model].name}</td><td><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></td><td>${compact(event.tokens)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -151,6 +166,7 @@ function quotaLegend(t) {
 }
 // Keeper UsageComparisonCharts 的原始堆叠面积配色；图形与图例共用同一组系列。
 const tokenColors = ['#cfe3fc','#387ff5','#234f91'];
+const tokenStrokes = ['#93c5fd','#2563eb','#173768'];
 export function buildTokenSeries(data) {
   return data.tokens.map((total,model) => {
     const weights = data.requests.map((value,index) => value*(1+.32*Math.sin(index*.8+model*1.9)));
@@ -172,6 +188,7 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
   const t = previewCopy[language] || previewCopy.en;
   const series = buildTokenSeries(data), total = sum(data.tokens);
   const visible = series.map((values,index) => values.map(value => hidden.includes(index) ? 0 : value));
+  const visibleTotal = sum(data.tokens.filter((_, index) => !hidden.includes(index)));
   const peak = Math.max(1,...data.requests.map((_,index) => sum(visible.map(values => values[index]))));
   const scale = 10**Math.floor(Math.log10(peak));
   const ceiling = Math.ceil(peak*1.08/scale)*scale;
@@ -179,15 +196,16 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
   const project = values => values.map((value,index) => [index/(values.length-1)*800,240-value/ceiling*240]);
   const areas = visible.map((values,index) => {
     const upper = lower.map((value,bucket) => value+values[bucket]);
-    const path = smoothCurve(project(upper))+' '+smoothCurve(project(lower).reverse(),'L')+' Z';
+    const topLine = smoothCurve(project(upper));
+    const path = topLine+' '+smoothCurve(project(lower).reverse(),'L')+' Z';
     lower = upper;
-    return hidden.includes(index) ? '' : `<path data-token-area="${index}" d="${path}" fill="${tokenColors[index]}"><title>${escape(demo.models[index].name)}: ${compact(data.tokens[index])}</title></path>`;
+    return hidden.includes(index) ? '' : `<g><path data-token-area="${index}" d="${path}" fill="${tokenColors[index]}"><title>${escape(demo.models[index].name)}: ${compact(data.tokens[index])}</title></path><path d="${topLine}" fill="none" stroke="${tokenStrokes[index]}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
   }).join('');
   const gridLines = [0,60,120,180,240].map(y => `<path d="M0 ${y}H800" class="plot-grid" vector-effect="non-scaling-stroke"/>`).join('');
   const ticks = period === 'week' ? [0,data.requests.length-1] : [0,3,6,9,data.requests.length-1];
   const labels = ticks.map((index,tick) => `<span style="left:${index/(data.requests.length-1)*100}%">${period === 'week' ? (tick === 0 ? t.axisWeekStart : t.axisWeekEnd) : String(Math.round(index*24/data.requests.length)).padStart(2,'0')+':00'}</span>`).join('');
   const legend = demo.models.map((model,index) => `<button type="button" data-token-series="${index}" aria-pressed="${!hidden.includes(index)}" aria-label="${escape(model.name)} · ${compact(data.tokens[index])} Tokens · ${(data.tokens[index]/total*100).toFixed(1)}%"><span class="token-series-name"><i style="background:${tokenColors[index]}"></i>${escape(model.name)}</span><span class="token-series-value">${compact(data.tokens[index])}<small>${(data.tokens[index]/total*100).toFixed(1)}%</small></span></button>`).join('');
-  return `<div class="token-trend-heading">${header(t.tokenTrends)}<div class="token-total"><strong data-metric="tokens">${compact(total)}</strong><span>Tokens</span></div></div><div class="token-chart" role="img" aria-label="${escape(t.tokenTrends)}"><div class="token-y-axis">${[1,.75,.5,.25,0].map(value => `<span style="top:${(1-value)*100}%">${compact(ceiling*value)}</span>`).join('')}</div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">${gridLines}${areas}</svg><div class="token-x-axis">${labels}</div></div><div class="token-series-wrap"><div class="token-series-list">${legend}</div></div>`;
+  return `<div class="token-trend-heading">${header(t.tokenTrends)}<div class="token-total"><strong data-metric="tokens">${compact(visibleTotal)}</strong><span>Tokens</span></div></div><div class="token-chart" role="img" aria-label="${escape(t.tokenTrends)}"><div class="token-y-axis">${[1,.75,.5,.25,0].map(value => `<span style="top:${(1-value)*100}%">${compact(ceiling*value)}</span>`).join('')}</div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">${gridLines}${areas}</svg><div class="token-x-axis">${labels}</div></div><div class="token-series-wrap"><div class="token-series-list">${legend}</div></div>`;
 }
 function tokenActivity(data,t) {
   const total = sum(data.tokens);
@@ -197,13 +215,13 @@ function tokenActivity(data,t) {
   values[values.length-1] += total-sum(values);
   const positive = values.filter(value => value > 0).sort((a,b) => a-b);
   const low = positive[Math.ceil(positive.length*.05)-1], high = positive[Math.ceil(positive.length*.95)-1];
-  const colors = ['var(--soft)','#dbeafe','#93c5fd','#60a5fa','#3b82f6','#1d4ed8'];
+  const colors = ['#ebedf2','#dbeafe','#93c5fd','#60a5fa','#3b82f6','#1d4ed8'];
   const cells = values.map((value,index) => {
     const level = value === 0 ? 0 : Math.min(5,Math.max(1,1+Math.floor((Math.log1p(Math.min(high,Math.max(low,value)))-Math.log1p(low))/(Math.log1p(high)-Math.log1p(low))*5)));
-    return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}" width="9" height="9" rx="1.5" fill="${colors[level]}"><title>${index+1} · ${compact(value)} Tokens</title></rect>`;
+    return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}" width="9" height="9" rx="1.8" fill="${colors[level]}"><title>${index+1} · ${compact(value)} Tokens</title></rect>`;
   }).join('');
   const input = Math.round(total*.72);
-  return `<div class="token-activity-heading">${header(t.tokenActivity)}<div class="token-activity-summary"><span class="token-activity-label">${t.activityTotal}</span><strong class="token-activity-value">${compact(total)}</strong><span class="token-activity-details"><span>${t.tokenInput} ${compact(input)}</span><span>${t.tokenOutput} ${compact(total-input)}</span></span></div></div><svg class="token-activity-heatmap" viewBox="0 0 621 81" role="img" aria-label="${escape(t.tokenActivity)} · ${compact(total)} Tokens">${cells}</svg><div class="token-activity-legend"><span>${t.tokenLess}</span>${colors.map(color => `<i style="background:${color}"></i>`).join('')}<span>${t.tokenMore}</span></div>`;
+  return `<div class="token-activity-heading">${header(t.tokenActivity)}<div class="token-activity-summary"><span class="token-activity-label">${t.activityTotal}</span><strong class="token-activity-value">${compact(total)}</strong><span class="token-activity-details"><span>${t.tokenInput} ${compact(input)}</span><span>${t.tokenOutput} ${compact(total-input)}</span><span class="activity-cache-chip">${t.tokenCache} ${data.cacheRate}%</span></span></div></div><svg class="token-activity-heatmap" viewBox="0 0 621 81" role="img" aria-label="${escape(t.tokenActivity)} · ${compact(total)} Tokens">${cells}</svg><div class="token-activity-legend"><span>${t.tokenLess}</span>${colors.map(color => `<i style="background:${color}"></i>`).join('')}<span>${t.tokenMore}</span></div>`;
 }
 export function renderPreview(view = 'overview', period = 'day', language = 'en', selection = {}) {
   const data = demo[period] || demo.day;
@@ -217,10 +235,12 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
       main = header(t.latency, [{label:t.p95,value:data.p95TTFT+'s',tone:'blue'},{label:t.p95Latency,value:data.p95Latency+'s'},{label:t.samples,value:data.scatterSamples}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
       accent = header(t.speed,[{text:`○ ${t.speedEarlier}`},{text:`● ${t.speedRecent}`,tone:'purple'}]) + speeds(data,t,selection.scope || 'stage');
       break;
-    case 'analysis':
-      main = header(t.distribution,t.sample,'purple') + donut(data,t,selectedModel);
-      accent = header(t.tokenTrend,'','teal') + `<div class="demo-plot compact-plot">${stackedBars(data,t,selectedModel)}</div>` + axis(t,period);
+    case 'analysis': {
+      const activeLabel = selectedModel >= 0 ? demo.models[selectedModel].name : compact(sum(data.tokens)) + ' Tokens';
+      main = header(t.distribution, activeLabel, 'purple') + donut(data, t, selectedModel, selection.scope || 'stage');
+      accent = header(t.tokenTrend, [{label:t.totalCost,value:'$'+sum(data.costs).toFixed(2),tone:'teal'}]) + `<div class="demo-plot compact-plot">${stackedBars(data,t,selectedModel)}</div>` + `<div class="plot-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>`;
       break;
+    }
     case 'request-events': {
       const event = data.events[selectedRecord];
       main = header(t.requestLog,t.recent) + requestTable(data,t,selectedRecord);
