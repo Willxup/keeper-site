@@ -1,7 +1,7 @@
 # Keeper build-source snapshot
 
 These original files are copied from `willxup/cpa-usage-keeper` at commit
-`bf5fb1c05ae0d2c7ec3f80b1d30d5d622b72f287`. The upstream license is preserved in `LICENSE`.
+`bf5fb1c05ae0d2c7ec3f80b1d30d5d622b72f287`. The original copyright and MIT license are preserved in the project-root `LICENSE`.
 
 The site build reads these local copies, not a neighboring Keeper checkout:
 

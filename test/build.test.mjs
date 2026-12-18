@@ -14,7 +14,11 @@ test('build publishes only the self-contained HTML into dist', async () => {
   assert.match(output, /Built dist\/index\.html/);
   assert.deepEqual(await readdir(new URL('dist/', root)), ['index.html']);
   const html = await readFile(new URL('dist/index.html', root), 'utf8');
-  assert.match(html, /<!doctype html>/i);
+  assert.match(html, /^<!doctype html>/i);
+  const notice = html.match(/<!--\n(MIT License[\s\S]*?)\n-->/)?.[1];
+  assert.ok(notice, 'license notices are embedded as a non-rendered HTML comment');
+  assert.ok(notice.includes(await readFile(new URL('LICENSE', root), 'utf8')));
+  assert.match(notice, /^Copyright \(c\) 2026 Will$/m, 'original Keeper copyright is retained');
   assert.match(html, /rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
   assert.match(html, /data-quota-series="remaining" data-start="100" data-end="41"/);
   assert.doesNotMatch(html, /asset:logo|asset:favicon|\/\* (?:STYLES|APP|COPY|PREVIEW_RENDERER|LOGIN_BACKDROP) \*\//);
