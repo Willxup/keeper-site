@@ -96,8 +96,26 @@ function stackedBars(data, t, selected) {
   }).join('');
   return svg(gridLines + bars, t.tokenTrend, '0 0 400 136');
 }
-function requestTable(data,t,selected) {
-  return `<div class="demo-table-wrap"><table class="demo-table"><thead><tr><th>${t.time}</th><th>${t.model}</th><th>${t.status}</th><th>Tokens</th></tr></thead><tbody>${data.events.map((event,index) => `<tr class="${selected === index ? 'record-selected' : ''}"><td><button data-record="${index}" aria-pressed="${selected === index}" aria-label="${t.viewRecord} ${event.time}">${event.time}</button></td><td>${demo.models[event.model].name}</td><td><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></td><td>${compact(event.tokens)}</td></tr>`).join('')}</tbody></table></div>`;
+function requestTable(data, t, selected, scope = 'req') {
+  const head = `<div class="request-head" aria-hidden="true"><span>${t.time}</span><span>${t.model}</span><span>${t.status}</span><span>Tokens</span></div>`;
+  const rows = data.events.map((event, index) => {
+    const model = demo.models[event.model];
+    return `<button type="button" class="request-row${selected === index ? ' record-selected' : ''}" data-record="${index}" aria-pressed="${selected === index}" aria-label="${escape(t.viewRecord)} ${event.time} · ${escape(model.name)}"><span class="req-time">${event.time}</span><span class="req-model">${providerBrandIcon(model.provider, model.name, `${scope}-row-${index}`)}<span class="req-model-text"><strong>${model.name}</strong><small>${event.protocol} · ${event.endpoint}</small></span></span><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span><span class="req-tokens"><strong>${event.ok ? compact(event.tokens) : '—'}</strong><small>${event.latency.toFixed(2)}s</small></span></button>`;
+  }).join('');
+  return `<div class="request-log-list">${head}${rows}</div>`;
+}
+function requestInspector(event, t, number, scope = 'req') {
+  const model = demo.models[event.model];
+  const banner = `<div class="inspector-banner"><div class="inspector-model">${providerBrandIcon(model.provider, model.name, `${scope}-insp`)}<div><strong>${model.name}</strong><span>POST ${event.endpoint} · ${event.time}</span></div></div><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></div>`;
+  const stats = `<div class="inspector-grid">${metric(t.duration, event.latency.toFixed(2) + 's')}${metric('TTFT', event.ok ? event.ttft.toFixed(2) + 's' : '—')}${metric(t.streamSpeed, event.ok ? event.speed.toFixed(1) + ' t/s' : 'HTTP ' + event.code)}${metric('Tokens', number(event.tokens), event.ok ? 'blue' : '')}</div>`;
+  if (!event.ok) {
+    return `${banner}${stats}<div class="inspector-alert">${uiIcon('alert')}<span>HTTP ${event.code} · ${t.upstreamTimeout}</span></div>`;
+  }
+  const cachePct = Math.round(event.cached / Math.max(1, event.input) * 1000) / 10;
+  const cachedWidth = +(event.cached / event.tokens * 100).toFixed(1);
+  const uncachedWidth = +((event.input - event.cached) / event.tokens * 100).toFixed(1);
+  const outWidth = Math.max(4, +(100 - cachedWidth - uncachedWidth).toFixed(1));
+  return `${banner}${stats}<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${cachePct}%</strong></span><span>↑ ${number(event.input)} · ↓ ${number(event.output)} · $${event.cost.toFixed(4)}</span></div><div class="inspector-cache-bar" aria-hidden="true"><i class="seg-cached" style="width:${cachedWidth}%"></i><i class="seg-input" style="width:${uncachedWidth}%"></i><i class="seg-output" style="width:${outWidth}%"></i></div></div>`;
 }
 function credential(item,t) {
   const bar = (label,value) => `<div class="quota-meter"><div><span>${label}</span><strong>${value}%</strong></div><div class="quota-track"><i style="width:${value}%;background:${color(value < 50 ? 'orange' : 'teal')}"></i></div></div>`;
@@ -243,8 +261,9 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
     }
     case 'request-events': {
       const event = data.events[selectedRecord];
-      main = header(t.requestLog,t.recent) + requestTable(data,t,selectedRecord);
-      accent = header(t.requestDetail, event.time, 'purple') + `<div class="mini-metrics">${metric(t.duration,event.latency.toFixed(2)+'s')}${metric('TTFT',event.ok ? event.ttft.toFixed(2)+'s' : '—')}${metric('Tokens',number(event.tokens),'blue')}</div>`;
+      const sc = selection.scope || 'stage';
+      main = header(t.requestLog, [{text: `${number(sum(data.requests))} ${t.eventsCount}`, tone: 'blue'}]) + requestTable(data, t, selectedRecord, sc);
+      accent = header(t.requestDetail, [{text: `${event.protocol} · HTTP ${event.code}`, tone: event.ok ? 'teal' : 'orange'}]) + requestInspector(event, t, number, sc);
       break;
     }
     case 'credentials':
