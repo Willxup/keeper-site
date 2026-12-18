@@ -29,13 +29,31 @@ function lineChart(values, tint, label, fixedMax) {
   return svg(`${grid()}<path d="${path} L390 125H10Z" fill="${color(tint)}" opacity=".18"/><path d="${path}" fill="none" stroke="${color(tint)}" stroke-width="2.5" stroke-linejoin="round"/>${points.map(([x,y], index) => `<circle cx="${x}" cy="${y}" r="3" fill="${color(tint)}"><title>${index + 1}: ${values[index]}</title></circle>`).join('')}`, label).replace('<svg ', '<svg preserveAspectRatio="none" ');
 }
 function scatter(data, t) {
-  const plot = data.scatter.map(([x,y]) => `<circle cx="${24+x/4*350}" cy="${116-y/13*100}" r="4" fill="${color('teal')}" opacity=".72"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
-  const threshold = 24 + data.p95TTFT / 4 * 350;
-  return svg(`${grid()}<path d="M${threshold} 12V120" stroke="${color('blue')}" stroke-dasharray="4 4"/><text x="${threshold-4}" y="12" text-anchor="end" class="plot-label">p95 ${data.p95TTFT}s</text>${plot}<text x="15" y="135" class="plot-label">0s</text><text x="195" y="135" text-anchor="middle" class="plot-label">TTFT →</text><text x="380" y="135" class="plot-label">4s</text><text x="12" y="10" class="plot-label">${t.duration} (s)</text>`,t.latency);
+  const xPos = v => +(38 + Math.min(4, v) / 4 * 364).toFixed(1);
+  const yPos = v => +(132 - Math.min(12, v) / 12 * 110).toFixed(1);
+  const hGrid = [0, 4, 8, 12].map(sec => `<path d="M38 ${yPos(sec)}H402" class="plot-grid"/><text x="32" y="${yPos(sec) + 3.5}" text-anchor="end" class="plot-label">${sec}s</text>`).join('');
+  const vGrid = [0, 1, 2, 3, 4].map(sec => `<path d="M${xPos(sec)} 22V132" class="plot-grid plot-grid-v"/><text x="${xPos(sec)}" y="147" text-anchor="middle" class="plot-label">${sec}s</text>`).join('');
+  const ttftX = xPos(data.p95TTFT);
+  const latY = yPos(data.p95Latency);
+  const plot = data.scatter.map(([x, y]) => `<circle cx="${xPos(x)}" cy="${yPos(y)}" r="4" fill="rgba(20,184,166,.52)" stroke="#0d9488" stroke-width="1"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
+  const refs = `<path data-scatter-ref="latency" d="M38 ${latY}H402" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5 4"/><text x="398" y="${latY - 5}" text-anchor="end" class="scatter-ref-label rose">p95 ${data.p95Latency}s</text><path data-scatter-ref="ttft" d="M${ttftX} 18V132" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ttftX - 5}" y="15" text-anchor="end" class="scatter-ref-label sky">p95 TTFT ${data.p95TTFT}s</text>`;
+  return svg(`${hGrid}${vGrid}${refs}${plot}<text x="38" y="13" class="plot-label">${t.duration}</text><text x="220" y="160" text-anchor="middle" class="plot-label">TTFT →</text>`, t.latency, '0 0 420 164');
 }
-function speeds(data, t) {
-  const maximum = Math.max(1,...data.speeds);
-  return `<div class="speed-list">${demo.models.map((model,index) => `<div><span>${model.name}</span><div class="speed-track"><i style="width:${data.speeds[index]/maximum*100}%;background:${color(model.color)}"></i></div><strong>${data.speeds[index].toFixed(model.speedDecimals)} <small>t/s</small></strong></div>`).join('')}</div>`;
+function speeds(data, t, scope = 'stage') {
+  const maximum = Math.max(1, ...data.speeds, ...(data.speedEarlier || []));
+  const rows = demo.models.map((model, index) => {
+    const recent = data.speeds[index];
+    const earlier = data.speedEarlier ? data.speedEarlier[index] : recent * 0.92;
+    const barMax = Math.max(1, ...data.speeds);
+    const pct = +(recent / barMax * 100).toFixed(2);
+    const p1 = +(earlier / maximum * 100).toFixed(2);
+    const p2 = +(recent / maximum * 100).toFixed(2);
+    const left = Math.min(p1, p2), span = Math.abs(p2 - p1);
+    const c = color(model.color);
+    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${pct}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
+  }).join('');
+  const topTick = Math.ceil(maximum / 10) * 10;
+  return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span></span><div><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div><span></span></div></div>`;
 }
 function donut(data, t, selected) {
   const total = sum(data.tokens);
@@ -196,8 +214,8 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   let main, accent;
   switch (view) {
     case 'realtime':
-      main = header(t.latency, `${t.p95} ${data.p95TTFT}s`, 'teal') + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
-      accent = header(t.speed,'t/s','purple') + speeds(data,t);
+      main = header(t.latency, [{label:t.p95,value:data.p95TTFT+'s',tone:'blue'},{label:t.p95Latency,value:data.p95Latency+'s'},{label:t.samples,value:data.scatterSamples}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
+      accent = header(t.speed,[{text:`○ ${t.speedEarlier}`},{text:`● ${t.speedRecent}`,tone:'purple'}]) + speeds(data,t,selection.scope || 'stage');
       break;
     case 'analysis':
       main = header(t.distribution,t.sample,'purple') + donut(data,t,selectedModel);
@@ -222,6 +240,6 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   return {main, accent};
 }
 export function renderDetail(view, period = 'day', language = 'en') {
-  const cards = renderPreview(view,period,language);
+  const cards = renderPreview(view,period,language,{scope:'detail-'+view});
   return `<div class="detail-main">${cards.main}</div><div class="detail-accent">${cards.accent}</div>`;
 }
