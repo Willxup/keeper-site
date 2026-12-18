@@ -1,5 +1,6 @@
 import demo from './demo.json' with { type: 'json' };
 import previewCopy from './preview-copy.json' with { type: 'json' };
+import { providerBrandIcon, uiIcon } from './icons.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sum = values => values.reduce((total, value) => total + value, 0);
@@ -8,7 +9,13 @@ const color = name => `var(--demo-${name})`;
 const svg = (body, label, viewBox = '0 0 400 140') => `<svg viewBox="${viewBox}" role="img" aria-label="${escape(label)}">${body}</svg>`;
 const grid = () => [20, 60, 100].map(y => `<path d="M10 ${y}H390" class="plot-grid"/>`).join('');
 const axis = (t, period) => `<div class="plot-axis"><span>${t[period === 'day' ? 'axisDayStart' : 'axisWeekStart']}</span><span>${t[period === 'day' ? 'axisDayEnd' : 'axisWeekEnd']}</span></div>`;
-const header = title => `<div class="demo-card-heading">${title}</div>`;
+const pill = (text, tone = 'neutral') => `<span class="meta-pill" data-tone="${tone}">${text}</span>`;
+const header = (title, meta = '', tint = 'neutral') => {
+  if (!meta || (Array.isArray(meta) && !meta.length)) return `<div class="demo-card-heading">${title}</div>`;
+  const items = Array.isArray(meta) ? meta : [{text: meta, tone: tint}];
+  const badges = items.filter(Boolean).map(item => typeof item === 'string' ? pill(item, tint) : pill(item.label ? `<span>${item.label}</span><strong>${item.value}</strong>` : item.text, item.tone || tint)).join('');
+  return `<div class="demo-card-head"><div class="demo-card-heading">${title}</div><div class="card-meta-pills">${badges}</div></div>`;
+};
 const metric = (label, value, tint = '') => `<div class="mini-metric"><span>${label}</span><strong${tint ? ` style="color:${color(tint)}"` : ''}>${value}</strong></div>`;
 function lineChart(values, tint, label, fixedMax) {
   const max = fixedMax || Math.max(...values) * 1.12;

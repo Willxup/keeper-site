@@ -15,9 +15,11 @@ for (const [language, text] of Object.entries(copy)) {
 const logo = await read('assets/keeper-logo-light.svg');
 const favicon = await read('assets/keeper-icon.svg');
 const backdrop = (await read('src/backdrop.js')).replace('export function mountLoginBackdrop', 'function mountLoginBackdrop');
+const icons = (await read('src/icons.mjs')).replaceAll('export function ', 'function ');
 let renderer = await read('src/preview.mjs');
 renderer = renderer.replace(/^import demo .*;$/m, () => `const demo = ${JSON.stringify(demo)};`)
   .replace(/^import previewCopy .*;$/m, () => `const previewCopy = ${JSON.stringify(previewCopy)};`)
+  .replace(/^import \{.*\} from '\.\/icons\.mjs';$/m, () => icons)
   .replaceAll('export function ', 'function ');
 let app = await read('src/app.js');
 app = app.replace('/* COPY */', () => JSON.stringify(copy)).replace('/* PREVIEW_RENDERER */', () => renderer).replace('/* LOGIN_BACKDROP */', () => backdrop);
