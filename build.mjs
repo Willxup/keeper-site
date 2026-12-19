@@ -6,7 +6,14 @@ const copy = JSON.parse(await read('src/copy.json'));
 const viewCopy = JSON.parse(await read('src/views.json'));
 const previewCopy = JSON.parse(await read('src/preview-copy.json'));
 const demo = JSON.parse(await read('src/demo.json'));
-for (const language of Object.keys(copy)) Object.assign(copy[language], viewCopy[language], previewCopy[language]);
+for (const language of Object.keys(copy)) {
+  for (const extra of [viewCopy[language], previewCopy[language]]) {
+    for (const key of Object.keys(extra)) {
+      if (Object.hasOwn(copy[language], key)) throw new Error(`Duplicate translation key across files: ${language}.${key}`);
+      copy[language][key] = extra[key];
+    }
+  }
+}
 const keys = Object.keys(copy.en).sort().join('|');
 for (const [language, text] of Object.entries(copy)) {
   if (Object.keys(text).sort().join('|') !== keys) throw new Error(`Translation keys differ: ${language}`);
@@ -37,7 +44,7 @@ html = html.replace('<!-- PREVIEW_MAIN -->', () => initial.main)
   .replace('<!-- DETAIL_QUOTA -->', () => renderDetail('quota-history'));
 const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
 html = html.replace(/(data-t="([^"]+)"[^>]*>)([^<]*)(<\/)/g, (full, open, key, _old, close) => Object.hasOwn(copy.en, key) ? `${open}${escapeHtml(copy.en[key])}${close}` : full);
-for (const [id, value] of Object.entries({ 'view-title': copy.en['view-overview'] })) html = html.replace(new RegExp(`(id="${id}">)(</)`), `$1${escapeHtml(value)}$2`);
+for (const [id, value] of Object.entries({ 'view-title': copy.en['view-overview'] })) html = html.replace(new RegExp(`(id="${id}">)(</)`), (_, open, close) => `${open}${escapeHtml(value)}${close}`);
 const licenseNotice = await read('LICENSE');
 html = html.replace('<!doctype html>', () => `<!doctype html>\n<!--\n${licenseNotice}\n-->`);
 await mkdir(new URL('dist/', root), { recursive: true });

@@ -30,8 +30,6 @@ export function providerBrandIcon(provider, label, scope = provider) {
 
 export function uiIcon(name) {
   const paths = {
-    stream: '<path d="M2 13.5c2.2-3 4.8-3 7 0s4.8 3 7 0 4.2-2.6 6-.8M2 8.5c2.2-3 4.8-3 7 0s4.8 3 7 0 4.2-2.6 6-.8"/>',
-    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 2h5"/>',
     cache: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5m0 3.5h.01"/>'
   };

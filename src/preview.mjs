@@ -12,8 +12,6 @@ const median = values => {
 const compact = value => value >= 1e9 ? (value / 1e9).toFixed(2) + 'B' : value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : value >= 1e3 ? (value / 1e3).toFixed(2) + 'K' : String(value);
 const color = name => `var(--demo-${name})`;
 const svg = (body, label, viewBox = '0 0 400 140') => `<svg viewBox="${viewBox}" role="img" aria-label="${escape(label)}">${body}</svg>`;
-const grid = () => [20, 60, 100].map(y => `<path d="M10 ${y}H390" class="plot-grid"/>`).join('');
-const axis = (t, period) => `<div class="plot-axis"><span>${t[period === 'day' ? 'axisDayStart' : 'axisWeekStart']}</span><span>${t[period === 'day' ? 'axisDayEnd' : 'axisWeekEnd']}</span></div>`;
 const pill = (text, tone = 'neutral') => `<span class="meta-pill" data-tone="${tone}">${text}</span>`;
 const header = (title, meta = '', tint = 'neutral') => {
   if (!meta || (Array.isArray(meta) && !meta.length)) return `<div class="demo-card-heading">${title}</div>`;
@@ -22,17 +20,6 @@ const header = (title, meta = '', tint = 'neutral') => {
   return `<div class="demo-card-head"><div class="demo-card-heading">${title}</div><div class="card-meta-pills">${badges}</div></div>`;
 };
 const metric = (label, value, tint = '') => `<div class="mini-metric"><span>${label}</span><strong${tint ? ` style="color:${color(tint)}"` : ''}>${value}</strong></div>`;
-function lineChart(values, tint, label, fixedMax) {
-  const max = fixedMax || Math.max(...values) * 1.12;
-  const points = values.map((value, index) => [10 + index * 380 / (values.length - 1), 120 - value / max * 108]);
-  const path = points.map(([x,y], index) => {
-    if (!index) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
-    const [previousX,previousY] = points[index-1];
-    const middle = ((previousX+x)/2).toFixed(1);
-    return `C${middle} ${previousY.toFixed(1)} ${middle} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join(' ');
-  return svg(`${grid()}<path d="${path} L390 125H10Z" fill="${color(tint)}" opacity=".18"/><path d="${path}" fill="none" stroke="${color(tint)}" stroke-width="2.5" stroke-linejoin="round"/>${points.map(([x,y], index) => `<circle cx="${x}" cy="${y}" r="3" fill="${color(tint)}"><title>${index + 1}: ${values[index]}</title></circle>`).join('')}`, label).replace('<svg ', '<svg preserveAspectRatio="none" ');
-}
 function scatter(data, t) {
   const xPos = v => +(38 + Math.min(4, v) / 4 * 364).toFixed(1);
   const yPos = v => +(132 - Math.min(12, v) / 12 * 110).toFixed(1);
