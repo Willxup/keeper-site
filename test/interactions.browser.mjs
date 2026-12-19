@@ -49,6 +49,12 @@ for (const engine of ['chromium', 'webkit']) {
     await page.locator('#tab-request-events').click();
     const endpointTruncated = await page.locator('#preview-main .req-model-text small').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
     assert.equal(endpointTruncated, false, `${engine}: desktop request endpoints fit without truncation`);
+    const statusAligned = await page.evaluate(() => {
+      const h = document.querySelector('#preview-main .request-head > span:nth-child(3)').getBoundingClientRect();
+      const p = document.querySelector('#preview-main .request-row .status-pill').getBoundingClientRect();
+      return Math.abs((h.left + h.width / 2) - (p.left + p.width / 2)) <= 1.5;
+    });
+    assert.equal(statusAligned, true, `${engine}: Status header centers over status pills`);
     assert.equal(await page.locator('#preview-accent .inspector-cache-bar').count(), 1);
     await page.locator('#preview-main [data-record="3"]').click();
     assert.equal(await page.locator('#preview-accent .inspector-alert').count(), 1);

@@ -22,9 +22,11 @@ for(const engine of ['chromium','webkit']){
       const bars=[...card.querySelectorAll('[data-quota-series="tokens"]')].map(el=>el.getBoundingClientRect());
       const step=bars[1].left-bars[0].left;
       const equalBars=bars.length===16&&bars.every((bar,index)=>Math.abs(bar.width-bars[0].width)<.1&&(!index||Math.abs(bar.left-bars[index-1].left-step)<.1));
-      return {equalBars,svgContained:svg.top>=plot.top-.5&&svg.bottom<=plot.bottom+.5,labelsClear:labels.map(el=>el.textContent).join(',')==='100%,41%'&&labels.every(el=>{const r=el.getBoundingClientRect();return r.top>=plot.top-.5&&r.bottom<=plot.bottom+.5}),noTicks:!card.querySelector('.quota-token-axis,.quota-cost-axis,.quota-axis-head,.quota-plot .plot-grid,.plot-axis'),legendClear:legend.top>=svg.bottom,cardContained:legend.bottom<=card.getBoundingClientRect().bottom,overflow:card.scrollWidth>card.clientWidth+1};
+      const endRect=labels[1].getBoundingClientRect();
+      const barClear=bars.every(bar=>endRect.left>=bar.right-0.5||endRect.right<=bar.left+0.5||endRect.bottom<=bar.top+0.5||endRect.top>=bar.bottom-0.5);
+      return {equalBars,barClear,svgContained:svg.top>=plot.top-.5&&svg.bottom<=plot.bottom+.5,labelsClear:labels.map(el=>el.textContent).join(',')==='100%,41%'&&labels.every(el=>{const r=el.getBoundingClientRect();return r.top>=plot.top-.5&&r.bottom<=plot.bottom+.5}),noTicks:!card.querySelector('.quota-token-axis,.quota-cost-axis,.quota-axis-head,.quota-plot .plot-grid,.plot-axis'),legendClear:legend.top>=svg.bottom,cardContained:legend.bottom<=card.getBoundingClientRect().bottom,overflow:card.scrollWidth>card.clientWidth+1};
      });
-     for(const key of ['equalBars','svgContained','labelsClear','noTicks','legendClear','cardContained'])assert.equal(layout[key],true,`${engine}/${width}/${language}/${selector}: ${key}`);
+     for(const key of ['equalBars','barClear','svgContained','labelsClear','noTicks','legendClear','cardContained'])assert.equal(layout[key],true,`${engine}/${width}/${language}/${selector}: ${key}`);
      assert.equal(layout.overflow,false);
     }
    }

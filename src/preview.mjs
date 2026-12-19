@@ -4,6 +4,11 @@ import { providerBrandIcon, uiIcon } from './icons.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sum = values => values.reduce((total, value) => total + value, 0);
+const median = values => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
 const compact = value => value >= 1e9 ? (value / 1e9).toFixed(2) + 'B' : value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : value >= 1e3 ? (value / 1e3).toFixed(2) + 'K' : String(value);
 const color = name => `var(--demo-${name})`;
 const svg = (body, label, viewBox = '0 0 400 140') => `<svg viewBox="${viewBox}" role="img" aria-label="${escape(label)}">${body}</svg>`;
@@ -171,16 +176,16 @@ function quotaCombo(data,t) {
     previous = index;
   }
   const displayedPoints = [...visibleBars].map(index => points[index]);
-  const step = 344/displayedPoints.length;
-  const x = index => 38+(index+.5)*step;
-  const barWidth = step*.6;
+  const step = 298/displayedPoints.length;
+  const x = index => 42+(index+.5)*step;
+  const barWidth = step*.62;
   const bars = displayedPoints.map((point,index) => {
-    const height = point.tokens/tokenMax*110;
+    const height = point.tokens/tokenMax*88;
     const color = point.direct ? '#2563eb' : '#d97706';
     const fill = point.direct ? '#93c5fd' : '#fde68a';
     return `<rect data-quota-series="tokens" data-observation="${point.direct ? 'direct' : 'averaged'}" x="${x(index)-barWidth/2}" y="${130-height}" width="${barWidth}" height="${height}" rx="1" fill="${fill}" stroke="${color}" stroke-width=".5"><title>${point.direct ? t.quotaDirect : t.quotaAveraged} · ${compact(point.tokens)} Token/1% · $${point.cost.toFixed(2)}/1% · ${point.remaining}%</title></rect>`;
   }).join('');
-  const costs = smoothCurve(displayedPoints.map((point,index) => [x(index),130-point.cost/costMax*110]));
+  const costs = smoothCurve(displayedPoints.map((point,index) => [x(index),130-point.cost/costMax*88]));
   const startRemaining = data.quotaObservations[0], endRemaining = data.quotaObservations.at(-1);
   const remaining = `M38 ${(130-startRemaining/100*110).toFixed(2)} ` + displayedPoints.map((point,index) => `L${x(index).toFixed(2)} ${(130-point.remaining/100*110).toFixed(2)}`).join(' ') + ` L382 ${(130-endRemaining/100*110).toFixed(2)}`;
   const chart = svg(`${bars}<path data-quota-series="cost" d="${costs}" fill="none" stroke="#ff5a40" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><path data-quota-series="remaining" data-start="${startRemaining}" data-end="${endRemaining}" d="${remaining}" fill="none" stroke="rgba(120,113,108,.68)" stroke-width="2" vector-effect="non-scaling-stroke"/>`,t.quotaTrend,'38 20 344 110').replace('<svg ','<svg preserveAspectRatio="none" ');
@@ -280,12 +285,13 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
     case 'quota-history': {
       const consumed = data.quota[0] - data.quota.at(-1);
       const totalQuotaTokens = sum(data.quotaTokens);
-      const perPointTokens = compact(Math.round(totalQuotaTokens * 1e6 / consumed));
-      const perPointCost = (data.quotaCost / consumed).toFixed(2);
+      const pts = quotaEfficiencyPoints(data);
+      const medianTokens = compact(Math.round(median(pts.map(p => p.tokens))));
+      const medianCost = median(pts.map(p => p.cost)).toFixed(2);
       const fullTokens = (totalQuotaTokens / consumed * 100).toFixed(2) + 'M';
       const fullCost = (data.quotaCost / consumed * 100).toFixed(2);
-      main = header(t.quotaTrend, [{text: t.cycleInProgress, tone: 'blue'}, {text: t.weekly}]) + `<div class="quota-chart-value"><div><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="orange">${perPointTokens} · $${perPointCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
-      accent = header(t.cycleSummary, [{text: `${consumed}% / 100%`, tone: 'blue'}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(1)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${perPointTokens} · $${perPointCost}</strong></div><div class="cycle-efficiency-box"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong></div></div>`;
+      main = header(t.quotaTrend, [{text: t.cycleInProgress, tone: 'blue'}, {text: t.fiveHour}]) + `<div class="quota-chart-value"><div><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="orange">${medianTokens} · $${medianCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
+      accent = header(t.cycleSummary, [{text: `${consumed}% / 100%`, tone: 'blue'}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(2)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${medianTokens} · $${medianCost}</strong></div><div class="cycle-efficiency-box"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong></div></div>`;
       break;
     }
     default: {

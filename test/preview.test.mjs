@@ -128,6 +128,9 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(creds.accent, /data-provider="claude"/);
     assert.match(creds.third, /data-provider="antigravity"/);
     const quota = renderPreview('quota-history','day',language);
+    assert.match(quota.main, new RegExp(copy[language].fiveHour.replace('/', '\\/')));
+    assert.match(quota.accent, /7\.01M/);
+    assert.match(quota.accent, /111\.66K/);
     assert.match(quota.accent, /cycle-efficiency-grid/);
     assert.match(quota.accent, /11\.88M/);
   }
