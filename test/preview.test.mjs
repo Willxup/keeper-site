@@ -20,7 +20,7 @@ test('Token Trends preserves model totals and supports independently hidden seri
     assert.doesNotMatch(markup,/NaN|undefined|keeper-stat|<img/);
     assert.doesNotMatch(renderOverview(period,language,[1]),/data-token-area="1"/);
     const empty = renderOverview(period,language,[0,1,2]);
-    assert.doesNotMatch(empty,/data-token-area=|NaN|undefined/);
+    assert.doesNotMatch(empty,/data-token-area=|NaN|undefined|>0\.5<|>1\.5</);
     assert.equal((empty.match(/aria-pressed="false"/g) || []).length,3);
     assert.match(renderPreview('overview',period,language).accent,/token-activity-heatmap/);
   }

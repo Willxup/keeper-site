@@ -112,6 +112,21 @@ for (const engine of ['chromium', 'webkit']) {
     }));
     assert.ok(hoverZ.accent > hoverZ.main, `${engine}: hovering rear credential card peeks forward`);
     await page.mouse.move(10, 10);
+    const healthContrast = await page.locator('#preview-main .cred-health-strip').evaluate(strip => {
+      const toRgb = cssColor => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 1;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 1, 1);
+        ctx.fillStyle = cssColor;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      };
+      const strong = strip.querySelector('strong');
+      return {fg: toRgb(getComputedStyle(strong).color), bg: toRgb(getComputedStyle(strip).backgroundColor)};
+    });
+    assert.ok((Math.max(luminance(healthContrast.fg), luminance(healthContrast.bg)) + 0.05) / (Math.min(luminance(healthContrast.fg), luminance(healthContrast.bg)) + 0.05) >= 4.5, `${engine}: 5h health score meets WCAG AA contrast`);
 
     assert.deepEqual(errors, []);
     console.log(`PASS ${engine}: instant tooltips, non-truncated legends, request error/cache inspector, AA badges, and interactive credential peek`);
