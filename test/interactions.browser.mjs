@@ -47,6 +47,8 @@ for (const engine of ['chromium', 'webkit']) {
 
     // 3. Request Events row selection toggles between cache telemetry and HTTP 502 error diagnostics, with AA badge contrast.
     await page.locator('#tab-request-events').click();
+    const endpointTruncated = await page.locator('#preview-main .req-model-text small').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
+    assert.equal(endpointTruncated, false, `${engine}: desktop request endpoints fit without truncation`);
     assert.equal(await page.locator('#preview-accent .inspector-cache-bar').count(), 1);
     await page.locator('#preview-main [data-record="3"]').click();
     assert.equal(await page.locator('#preview-accent .inspector-alert').count(), 1);
