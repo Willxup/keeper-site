@@ -256,7 +256,7 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   let main, accent;
   switch (view) {
     case 'realtime':
-      main = header(t.latency, [{label:t.p95,value:data.p95TTFT+'s',tone:'blue'},{label:t.p95Latency,value:data.p95Latency+'s'},{label:t.samples,value:data.scatterSamples}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
+      main = header(t.latency, [{label:'TTFT',value:data.p95TTFT+'s',tone:'blue'},{label:'p95',value:`${data.p95Latency}s · ${data.scatterSamples}`}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
       accent = header(t.speed,[{text:`○ ${t.speedEarlier}`},{text:`● ${t.speedRecent}`,tone:'purple'}]) + speeds(data,t,selection.scope || 'stage');
       break;
     case 'analysis': {
