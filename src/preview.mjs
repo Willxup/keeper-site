@@ -45,19 +45,17 @@ function scatter(data, t) {
   return svg(`${hGrid}${vGrid}${refs}${plot}<text x="38" y="13" class="plot-label">${t.duration}</text><text x="220" y="160" text-anchor="middle" class="plot-label">TTFT →</text>`, t.latency, '0 0 420 164');
 }
 function speeds(data, t, scope = 'stage') {
-  const maximum = Math.max(1, ...data.speeds, ...(data.speedEarlier || []));
+  const rawMax = Math.max(1, ...data.speeds, ...(data.speedEarlier || []));
+  const topTick = Math.ceil(rawMax / 10) * 10;
   const rows = demo.models.map((model, index) => {
     const recent = data.speeds[index];
     const earlier = data.speedEarlier ? data.speedEarlier[index] : recent * 0.92;
-    const barMax = Math.max(1, ...data.speeds);
-    const pct = +(recent / barMax * 100).toFixed(2);
-    const p1 = +(earlier / maximum * 100).toFixed(2);
-    const p2 = +(recent / maximum * 100).toFixed(2);
-    const left = Math.min(p1, p2), span = Math.abs(p2 - p1);
+    const p1 = +(earlier / topTick * 100).toFixed(2);
+    const p2 = +(recent / topTick * 100).toFixed(2);
+    const left = Math.min(p1, p2), span = +(Math.abs(p2 - p1)).toFixed(2);
     const c = color(model.color);
-    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${pct}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
+    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${p2}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
   }).join('');
-  const topTick = Math.ceil(maximum / 10) * 10;
   return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span></span><div><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div><span></span></div></div>`;
 }
 function donut(data, t, selected, scope = 'analysis') {
