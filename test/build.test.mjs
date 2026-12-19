@@ -21,5 +21,8 @@ test('build publishes only the self-contained HTML into dist', async () => {
   assert.match(notice, /^Copyright \(c\) 2026 Will$/m, 'original Keeper copyright is retained');
   assert.match(html, /rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
   assert.match(html, /data-quota-series="remaining" data-start="100" data-end="41"/);
+  assert.match(html, /Beyond a running total\./);
+  assert.match(html, /Per-Key Read-Only/);
+  assert.doesNotMatch(html.split('<script>')[0], /\\n/);
   assert.doesNotMatch(html, /asset:logo|asset:favicon|\/\* (?:STYLES|APP|COPY|PREVIEW_RENDERER|LOGIN_BACKDROP) \*\//);
 });
