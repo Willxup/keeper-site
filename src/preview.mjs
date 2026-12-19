@@ -4,7 +4,7 @@ import { providerBrandIcon, uiIcon } from './icons.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sum = values => values.reduce((total, value) => total + value, 0);
-const compact = value => value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : value >= 1e3 ? (value / 1e3).toFixed(2) + 'K' : String(value);
+const compact = value => value >= 1e9 ? (value / 1e9).toFixed(2) + 'B' : value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : value >= 1e3 ? (value / 1e3).toFixed(2) + 'K' : String(value);
 const color = name => `var(--demo-${name})`;
 const svg = (body, label, viewBox = '0 0 400 140') => `<svg viewBox="${viewBox}" role="img" aria-label="${escape(label)}">${body}</svg>`;
 const grid = () => [20, 60, 100].map(y => `<path d="M10 ${y}H390" class="plot-grid"/>`).join('');
@@ -77,7 +77,8 @@ function stackedBars(data, t, selected) {
   const series = buildTokenSeries(data);
   const bucketTotals = data.requests.map((_, i) => sum(series.map(vals => vals[i])));
   const peak = Math.max(1, ...bucketTotals);
-  const ceiling = Math.ceil(peak * 1.1 / 500000) * 500000;
+  const unit = Math.max(500000, 10 ** Math.floor(Math.log10(peak)) / 2);
+  const ceiling = Math.ceil(peak * 1.1 / unit) * unit;
   const step = 348 / data.requests.length;
   const gridLines = [0, 0.5, 1].map(frac => {
     const y = +(124 - frac * 102).toFixed(1);

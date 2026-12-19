@@ -156,7 +156,7 @@ for (const engine of ['chromium', 'webkit']) {
     const fallback = await noJS.newPage();
     await fallback.goto('https://keeper.test/');
     assert.equal(await fallback.locator('h1 svg text').textContent(),'KEEPER');
-    assert.equal(await fallback.locator('[data-metric="tokens"]').textContent(),'18.42M');
+    assert.equal(await fallback.locator('[data-metric="tokens"]').textContent(),'689.42M');
     assert.equal(await fallback.locator('.composition [data-token-area]').count(),3,'Token Trends is prerendered without JavaScript');
     assert.ok(await fallback.locator('#detail-diagnostics svg').count() > 0);
     for (const [key,text] of Object.entries({diagnosticsTitle:'Not just how much.\nHow well.',quotaTitle:'A quota is more\nthan a percentage.',startTitle:'Your CPA. Your History.\nYour Keeper.'})) {

@@ -136,7 +136,7 @@ test('time ranges and record/model selection change the rendered data', () => {
   const day = renderPreview('overview','day');
   const week = renderPreview('overview','week');
   assert.notEqual(day.main,week.main);
-  assert.match(day.main, /18\.42M/);
+  assert.match(day.main, /689\.42M/);
   assert.match(renderPreview('request-events','day','en',{record:2}).accent,/4,102/);
   assert.match(renderPreview('analysis','day','en',{model:1}).main,/data-model="1" aria-pressed="true"/);
 });
