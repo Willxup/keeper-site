@@ -58,7 +58,7 @@ for (const engine of ['chromium', 'webkit']) {
     assert.equal(await page.locator('#preview-accent .inspector-cache-bar').count(), 1);
     await page.locator('#preview-main [data-record="3"]').click();
     assert.equal(await page.locator('#preview-accent .inspector-alert').count(), 1);
-    assert.match(await page.locator('#preview-accent').innerText(), /HTTP 502/);
+    assert.match(await page.locator('#preview-accent').innerText(), /HTTP 504/);
 
     const pillColors = await page.locator('#preview-main .status-pill').evaluateAll(nodes => nodes.map(node => {
       const style = getComputedStyle(node);

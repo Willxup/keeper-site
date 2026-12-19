@@ -112,7 +112,8 @@ function requestTable(data, t, selected, scope = 'req') {
 }
 function requestInspector(event, t, number, scope = 'req') {
   const model = demo.models[event.model];
-  const banner = `<div class="inspector-banner"><div class="inspector-model">${providerBrandIcon(model.provider, model.name, `${scope}-insp`)}<div><strong>${model.name}</strong><span>POST ${event.endpoint} · ${event.time}</span></div></div><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></div>`;
+  const method = event.protocol === 'WS' ? 'GET' : 'POST';
+  const banner = `<div class="inspector-banner"><div class="inspector-model">${providerBrandIcon(model.provider, model.name, `${scope}-insp`)}<div><strong>${model.name}</strong><span>${method} ${event.endpoint} · ${event.time}</span></div></div><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></div>`;
   const stats = `<div class="inspector-grid">${metric(t.duration, event.latency.toFixed(2) + 's')}${metric('TTFT', event.ok ? event.ttft.toFixed(2) + 's' : '—')}${metric(t.streamSpeed, event.ok ? event.speed.toFixed(1) + ' t/s' : 'HTTP ' + event.code)}${metric('Tokens', number(event.tokens), event.ok ? 'blue' : '')}</div>`;
   if (!event.ok) {
     return `${banner}${stats}<div class="inspector-alert">${uiIcon('alert')}<span>HTTP ${event.code} · ${t.upstreamTimeout}</span></div>`;

@@ -93,7 +93,7 @@ test('demo fixtures keep account usage within the aggregate and current quotas c
     assert.ok(data.quota.every(value => value >= 0 && value <= 100));
     assert.ok(data.quotaTokens.reduce((a,b) => a+b,0)*1e6 <= data.tokens[0]);
     assert.ok(data.quotaCost <= data.costs[0]);
-    assert.ok(data.events.every(event => event.model < demo.models.length && event.tokens >= 0 && event.ttft <= event.latency));
+    assert.ok(data.events.every(event => event.model < demo.models.length && event.tokens >= 0 && event.input + event.output === event.tokens && event.cached <= event.input && event.ttft <= event.latency && (!event.ok || Math.abs(event.output / event.latency - event.speed) < 0.05)));
   }
 });
 test('every demo renders accessible, localized markup without raster imagery', () => {
@@ -117,10 +117,13 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(rt.accent, /data-provider="claude"/);
     assert.match(rt.accent, /data-provider="gemini"/);
     const reqOk = renderPreview('request-events','day',language,{record:0});
+    assert.match(reqOk.accent, /GET \/v1\/responses/);
     assert.match(reqOk.accent, /inspector-cache-bar/);
+    const reqSse = renderPreview('request-events','day',language,{record:1});
+    assert.match(reqSse.accent, /POST \/v1\/messages/);
     const reqFail = renderPreview('request-events','day',language,{record:3});
     assert.match(reqFail.accent, /inspector-alert/);
-    assert.match(reqFail.accent, /HTTP 502/);
+    assert.match(reqFail.accent, /HTTP 504/);
     const creds = renderPreview('credentials','day',language);
     assert.match(creds.main, /data-provider="codex"/);
     assert.match(creds.main, /Pro 20x/);
