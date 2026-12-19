@@ -91,8 +91,9 @@ function stabilizeStage(force = false) {
   stage.parentElement.append(probe);
   let height = 0;
   try {
+    const probeSelection = {model: -1, record: 0, hiddenTokens: [], scope: 'probe'};
     for (const view of views) {
-      const cards = renderPreview(view,period,language,selection);
+      const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
       probe.querySelector('.showcase-note h2').textContent = copy[language]['view-'+view];
       probe.querySelector('.main-card').innerHTML = cards.main;
