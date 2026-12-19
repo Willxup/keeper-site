@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {launchBrowser} = await import(process.env.BROWSER_TEST_RUNTIME);
+const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+
+const srgbChannel = value => {
+  const v = value / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+const luminance = ([r, g, b]) => 0.2126 * srgbChannel(r) + 0.7152 * srgbChannel(g) + 0.0722 * srgbChannel(b);
+
+for (const engine of ['chromium', 'webkit']) {
+  const browser = await launchBrowser(engine);
+  try {
+    const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+    await page.route('https://keeper.test/**', route => route.fulfill({contentType: 'text/html', body: html}));
+    await page.goto('https://keeper.test/?lang=en');
+    await page.evaluate(() => document.fonts.ready);
+
+    // 1. Desktop model names in Overview and Analysis never truncate.
+    const overviewTruncated = await page.locator('#preview-main .token-series-name').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
+    assert.equal(overviewTruncated, false, `${engine}: overview model names fit without truncation`);
+
+    await page.locator('#tab-analysis').click();
+    const analysisTruncated = await page.locator('#preview-main .model-rank-name').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
+    assert.equal(analysisTruncated, false, `${engine}: analysis model names fit without truncation`);
+
+    // 2. Instant chart tooltip appears within viewport bounds and dismisses on Escape / tab switch.
+    await page.locator('#tab-realtime').click();
+    const firstCircle = page.locator('#preview-main .scatter-plot circle').first();
+    await firstCircle.scrollIntoViewIfNeeded();
+    const circleBox = await firstCircle.boundingBox();
+    await page.mouse.move(circleBox.x + circleBox.width / 2, circleBox.y + circleBox.height / 2);
+    const tipVisible = await page.locator('.chart-tooltip').isVisible();
+    assert.equal(tipVisible, true, `${engine}: scatter hover displays chart tooltip`);
+    const tipBounds = await page.locator('.chart-tooltip').boundingBox();
+    assert.ok(tipBounds.x >= 0 && tipBounds.x + tipBounds.width <= 1440, `${engine}: tooltip stays inside viewport`);
+    assert.match(await page.locator('.chart-tooltip').innerText(), /TTFT/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.chart-tooltip').isVisible(), false, `${engine}: Escape hides tooltip`);
+    await page.mouse.move(circleBox.x + circleBox.width / 2, circleBox.y + circleBox.height / 2);
+    assert.equal(await page.locator('.chart-tooltip').isVisible(), true);
+    await page.evaluate(() => document.documentElement.dispatchEvent(new PointerEvent('pointerleave')));
+    assert.equal(await page.locator('.chart-tooltip').isVisible(), false, `${engine}: pointer leaving viewport hides tooltip`);
+
+    // 3. Request Events row selection toggles between cache telemetry and HTTP 502 error diagnostics, with AA badge contrast.
+    await page.locator('#tab-request-events').click();
+    assert.equal(await page.locator('#preview-accent .inspector-cache-bar').count(), 1);
+    await page.locator('#preview-main [data-record="3"]').click();
+    assert.equal(await page.locator('#preview-accent .inspector-alert').count(), 1);
+    assert.match(await page.locator('#preview-accent').innerText(), /HTTP 502/);
+
+    const pillColors = await page.locator('#preview-main .status-pill').evaluateAll(nodes => nodes.map(node => {
+      const style = getComputedStyle(node);
+      const parse = str => (str.match(/[\d.]+/g) || [0, 0, 0, 1]).map(Number);
+      const fg = parse(style.color), bg = parse(style.backgroundColor);
+      const alpha = bg.length >= 4 ? bg[3] : 1;
+      const blended = [0, 1, 2].map(i => bg[i] * alpha + 255 * (1 - alpha));
+      return {fg: fg.slice(0, 3), bg: blended};
+    }));
+    for (const {fg, bg} of pillColors) {
+      const l1 = Math.max(luminance(fg), luminance(bg));
+      const l2 = Math.min(luminance(fg), luminance(bg));
+      assert.ok((l1 + 0.05) / (l2 + 0.05) >= 4.5, `${engine}: status pill meets WCAG AA contrast`);
+    }
+
+    // 4. Credentials default layering keeps Codex in front, while hovering a rear card brings it forward.
+    await page.locator('#tab-credentials').click();
+    await page.mouse.move(10, 10);
+    const defaultZ = await page.evaluate(() => ({
+      main: Number(getComputedStyle(document.querySelector('#preview-main')).zIndex),
+      accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex)
+    }));
+    assert.ok(defaultZ.main > defaultZ.accent, `${engine}: Codex defaults to foreground`);
+    const claudeCard = page.locator('#preview-accent');
+    await claudeCard.scrollIntoViewIfNeeded();
+    const claudeBox = await claudeCard.boundingBox();
+    await page.mouse.move(claudeBox.x + 24, claudeBox.y + 24);
+    const hoverZ = await page.evaluate(() => ({
+      main: Number(getComputedStyle(document.querySelector('#preview-main')).zIndex),
+      accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex)
+    }));
+    assert.ok(hoverZ.accent > hoverZ.main, `${engine}: hovering rear credential card peeks forward`);
+    await page.mouse.move(10, 10);
+
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${engine}: instant tooltips, non-truncated legends, request error/cache inspector, AA badges, and interactive credential peek`);
+    await page.close();
+  } finally {
+    await browser.close();
+  }
+}
