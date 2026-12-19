@@ -117,9 +117,15 @@ function requestInspector(event, t, number, scope = 'req') {
   const outWidth = Math.max(4, +(100 - cachedWidth - uncachedWidth).toFixed(1));
   return `${banner}${stats}<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${cachePct}%</strong></span><span>↑ ${number(event.input)} · ↓ ${number(event.output)} · $${event.cost.toFixed(4)}</span></div><div class="inspector-cache-bar" aria-hidden="true"><i class="seg-cached" style="width:${cachedWidth}%"></i><i class="seg-input" style="width:${uncachedWidth}%"></i><i class="seg-output" style="width:${outWidth}%"></i></div></div>`;
 }
-function credential(item,t) {
-  const bar = (label,value) => `<div class="quota-meter"><div><span>${label}</span><strong>${value}%</strong></div><div class="quota-track"><i style="width:${value}%;background:${color(value < 50 ? 'orange' : 'teal')}"></i></div></div>`;
-  return `<div class="credential-title"><strong>${item.name}</strong><span class="status-pill ok">${t.healthy}</span></div>${item.groups ? item.groups.map(group => bar(t[group.label],group.remaining)).join('') : bar(t.fiveHour,item.remaining)+bar(t.weekly,item.weekly)}`;
+function credential(item, t, data, scope = 'cred') {
+  const bar = (label, value, reset) => `<div class="quota-meter"><div><span>${label}</span><span class="quota-meter-right">${reset ? `<small>${reset}</small>` : ''}<strong>${value}%</strong></span></div><div class="quota-track"><i style="width:${value}%;background:${value < 50 ? '#f59e0b' : '#10b981'}"></i></div></div>`;
+  const cells = Array.from({length: 20}, (_, idx) => `<i class="${idx === item.quietSlot ? 'quiet' : 'ok'}"></i>`).join('');
+  const health = `<div class="cred-health-strip" aria-label="5h ${item.health}%"><span class="cred-health-window">5h</span><div class="cred-health-cells" aria-hidden="true">${cells}</div><strong>${item.health.toFixed(1)}%</strong></div>`;
+  const meters = item.groups
+    ? item.groups.map(group => bar(t[group.label], group.remaining, group.reset)).join('')
+    : bar(t.fiveHour, item.remaining, item.reset5h) + bar(t.weekly, item.weekly, item.resetWeek);
+  const footer = item.cache ? `<div class="cred-footer"><span>${uiIcon('cache')} ${t.tokenCache} <strong>${item.cache}%</strong></span><span>${sum(data.quotaTokens).toFixed(2)}M · $${data.quotaCost.toFixed(2)}</span></div>` : '';
+  return `<div class="credential-title"><div class="credential-brand">${providerBrandIcon(item.provider, item.name, `${scope}-${item.provider}`)}<strong>${item.name}</strong><span class="meta-pill" data-tone="${item.planTone}">${item.plan}</span><span class="meta-pill" data-tone="purple">• ${item.priority}</span></div><div class="credential-state"><span class="status-pill ok">${t.healthy}</span><span class="cred-toggle" aria-hidden="true"><i></i></span></div></div>${health}${meters}${footer}`;
 }
 // 与 Keeper 配额历史一致：每 1% 配额的 Token 柱、费用虚线、剩余比例折线。
 export function quotaEfficiencyPoints(data) {
@@ -266,12 +272,21 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
       accent = header(t.requestDetail, [{text: `${event.protocol} · HTTP ${event.code}`, tone: event.ok ? 'teal' : 'orange'}]) + requestInspector(event, t, number, sc);
       break;
     }
-    case 'credentials':
-      return {main:credential(demo.credentials[0],t),accent:credential(demo.credentials[1],t),third:credential(demo.credentials[2],t)};
-    case 'quota-history':
-      main = header(t.quotaTrend,`${t.current} ${data.quota.at(-1)}%`,'orange') + `<div class="quota-chart-value"><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
-      accent = header(t.cycleSummary,t.sample,'blue') + `<div class="mini-metrics">${metric(t.tokensUsed,sum(data.quotaTokens).toFixed(1)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,(data.quota[0]-data.quota.at(-1))+'%')}</div>`;
+    case 'credentials': {
+      const sc = selection.scope || 'stage';
+      return {main:credential(demo.credentials[0],t,data,sc),accent:credential(demo.credentials[1],t,data,sc),third:credential(demo.credentials[2],t,data,sc)};
+    }
+    case 'quota-history': {
+      const consumed = data.quota[0] - data.quota.at(-1);
+      const totalQuotaTokens = sum(data.quotaTokens);
+      const perPointTokens = compact(Math.round(totalQuotaTokens * 1e6 / consumed));
+      const perPointCost = (data.quotaCost / consumed).toFixed(2);
+      const fullTokens = (totalQuotaTokens / consumed * 100).toFixed(2) + 'M';
+      const fullCost = (data.quotaCost / consumed * 100).toFixed(2);
+      main = header(t.quotaTrend, [{text: t.cycleInProgress, tone: 'blue'}, {text: t.weekly}]) + `<div class="quota-chart-value"><div><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="orange">${perPointTokens} · $${perPointCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
+      accent = header(t.cycleSummary, [{text: `${consumed}% / 100%`, tone: 'blue'}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(1)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${perPointTokens} · $${perPointCost}</strong></div><div class="cycle-efficiency-box"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong></div></div>`;
       break;
+    }
     default: {
       return {main:renderOverview(period,language,selection.hiddenTokens || []),accent:tokenActivity(data,t)};
     }

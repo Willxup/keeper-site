@@ -5,9 +5,9 @@
     {"name":"Gemini 4 Carbon","provider":"gemini","color":"teal","speedDecimals":2}
   ],
   "credentials":[
-    {"name":"Codex","alias":"Studio","remaining":41,"weekly":68,"color":"blue"},
-    {"name":"Claude","alias":"Studio","remaining":72,"weekly":84,"color":"purple"},
-    {"name":"Antigravity","alias":"Workspace","groups":[{"label":"groupGemini","remaining":86},{"label":"groupClaudeGPT","remaining":74}],"color":"teal"}
+    {"name":"Codex","provider":"codex","plan":"Pro 20x","planTone":"gold","priority":"P1","health":99.8,"quietSlot":6,"remaining":41,"reset5h":"2h 14m","weekly":68,"resetWeek":"4d 18h","cache":94.8,"color":"blue"},
+    {"name":"Claude","provider":"claude","plan":"Max 5x","planTone":"purple","priority":"P1","health":99.9,"quietSlot":13,"remaining":72,"reset5h":"3h 42m","weekly":84,"resetWeek":"5d 06h","color":"purple"},
+    {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","priority":"P2","health":99.5,"quietSlot":9,"groups":[{"label":"groupGemini","remaining":86,"reset":"4h 25m"},{"label":"groupClaudeGPT","remaining":74,"reset":"4h 25m"}],"color":"teal"}
   ],
   "day": {
     "requests":[840,720,540,1060,1820,2240,1980,2760,2480,3120,3860,3386],

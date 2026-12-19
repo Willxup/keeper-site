@@ -107,6 +107,31 @@ test('every demo renders accessible, localized markup without raster imagery', (
     }
   }
 });
+test('keeper cards render authentic headers, provider avatars, dual scatter refs, and telemetry details', () => {
+  for (const language of ['en','zh-cn','zh-tw']) {
+    const rt = renderPreview('realtime','day',language);
+    assert.match(rt.main, /data-scatter-ref="latency"/);
+    assert.match(rt.main, /data-scatter-ref="ttft"/);
+    assert.match(rt.accent, /speed-dumbbell/);
+    assert.match(rt.accent, /data-provider="openai"/);
+    assert.match(rt.accent, /data-provider="claude"/);
+    assert.match(rt.accent, /data-provider="gemini"/);
+    const reqOk = renderPreview('request-events','day',language,{record:0});
+    assert.match(reqOk.accent, /inspector-cache-bar/);
+    const reqFail = renderPreview('request-events','day',language,{record:3});
+    assert.match(reqFail.accent, /inspector-alert/);
+    assert.match(reqFail.accent, /HTTP 502/);
+    const creds = renderPreview('credentials','day',language);
+    assert.match(creds.main, /data-provider="codex"/);
+    assert.match(creds.main, /Pro 20x/);
+    assert.match(creds.main, /cred-health-strip/);
+    assert.match(creds.accent, /data-provider="claude"/);
+    assert.match(creds.third, /data-provider="antigravity"/);
+    const quota = renderPreview('quota-history','day',language);
+    assert.match(quota.accent, /cycle-efficiency-grid/);
+    assert.match(quota.accent, /11\.88M/);
+  }
+});
 test('time ranges and record/model selection change the rendered data', () => {
   const day = renderPreview('overview','day');
   const week = renderPreview('overview','week');
