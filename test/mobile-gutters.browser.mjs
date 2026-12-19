@@ -8,11 +8,20 @@ for(const engine of ['chromium','webkit']){
   const page=await browser.newPage({reducedMotion:'reduce'});
   await page.route('https://keeper.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
   await page.goto('https://keeper.test/?lang=en');
-  for(const width of [320,360,390,540,768,990,999,1000]){
+  for(const width of [320,360,390,540,541,640,768,990,999,1000]){
    await page.setViewportSize({width,height:900});
    for(const language of ['en','zh-cn','zh-tw']){
     await page.locator('#language').click();
     await page.locator(`[data-language="${language}"]`).click();
+    const headerClear=await page.evaluate(()=>{
+     const nav=document.querySelector('header nav');
+     if(getComputedStyle(nav).display==='none')return true;
+     const nr=nav.getBoundingClientRect(),br=document.querySelector('header .brand').getBoundingClientRect(),lr=document.querySelector('#language').getBoundingClientRect();
+     return nr.left>=br.right+6&&nr.right<=lr.left-6;
+    });
+    assert.equal(headerClear,true,`${engine}/${width}/${language}: header nav clears brand and language switcher`);
+    const arrowsInside=await page.locator('.install-choice').evaluateAll(nodes=>nodes.every(n=>{const cr=n.getBoundingClientRect(),ar=n.querySelector('[aria-hidden]').getBoundingClientRect();return ar.right<=cr.right+0.5}));
+    assert.equal(arrowsInside,true,`${engine}/${width}/${language}: install arrows stay inside cards`);
     for(const view of ['overview','realtime','analysis','request-events','credentials','quota-history']){
      await page.locator(`#tab-${view}`).click();
      const bounds=await page.evaluate(()=>{
