@@ -74,6 +74,26 @@ for (const engine of ['chromium', 'webkit']) {
       accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex)
     }));
     assert.ok(defaultZ.main > defaultZ.accent, `${engine}: Codex defaults to foreground`);
+    const rearClear = await page.evaluate(() => {
+      const main = document.querySelector('#preview-main').getBoundingClientRect();
+      const third = document.querySelector('#preview-third').getBoundingClientRect();
+      const claudeClear = [...document.querySelectorAll('#preview-accent .cred-health-strip strong, #preview-accent .quota-meter strong')].every(el => el.getBoundingClientRect().right <= third.left + 1);
+      const tracksClear = [...document.querySelectorAll('#preview-accent .quota-track, #preview-third .quota-track')].every(el => el.getBoundingClientRect().bottom <= main.top + 1);
+      return claudeClear && tracksClear;
+    });
+    assert.equal(rearClear, true, `${engine}: rear Claude and Antigravity quota bars/percentages are unobstructed`);
+    for (const checkWidth of [1100, 1200]) {
+      await page.setViewportSize({width: checkWidth, height: 900});
+      const subClear = await page.evaluate(w => {
+        const main = document.querySelector('#preview-main').getBoundingClientRect();
+        return [...document.querySelectorAll('#preview-accent .quota-track, #preview-third .quota-track')].every(el => {
+          const r = el.getBoundingClientRect();
+          return w < 1200 ? r.top >= main.bottom - 1 : r.bottom <= main.top + 1;
+        });
+      }, checkWidth);
+      assert.equal(subClear, true, `${engine}/${checkWidth}: credential quota tracks stay unobstructed`);
+    }
+    await page.setViewportSize({width: 1440, height: 900});
     const claudeCard = page.locator('#preview-accent');
     await claudeCard.scrollIntoViewIfNeeded();
     const claudeBox = await claudeCard.boundingBox();
