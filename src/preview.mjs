@@ -143,23 +143,24 @@ function requestSessionDetail(s, t, number, scope = 'sess') {
   const footer = `<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${s.cacheRate}%</strong></span><span>${compact(s.tokens)} Tokens · $${s.cost.toFixed(2)}</span></div><div class="inspector-sub-metrics"><span>${t.tokenCacheWrite} ${compact(s.cacheWrite)}</span><span>${t.tokenReasoning} ${compact(s.reasoning)}</span><span>↓ ${compact(s.output)}</span></div></div>`;
   return `${banner}${stats}<div class="session-share-list">${shares}</div>${footer}`;
 }
-function credential(item, t, number, scope = 'cred') {
+const planBadge = (plan, tone) => `<span class="plan-badge" data-tone="${tone}"><span class="plan-badge-flow" aria-hidden="true"></span><span class="plan-badge-corona" aria-hidden="true"></span><span class="plan-badge-label">${escape(plan)}</span></span>`;
+function credential(item, t, scope = 'cred') {
   const toneFor = value => value >= 50 ? 'ok' : value >= 20 ? 'warn' : 'danger';
   const bar = (label, value, reset, tokens, cost) => {
     const tone = toneFor(value);
     return `<div class="quota-meter"><div><span>${label}</span><span class="quota-meter-right"><strong data-tone="${tone}">${value}%</strong></span></div><div class="quota-track"><i data-tone="${tone}" style="width:${value}%"></i></div><div class="quota-meter-meta"><span>${tokens.toFixed(2)}M · $${cost.toFixed(2)}</span><span>${reset}</span></div></div>`;
   };
-  const stats = `<div class="cred-metrics"><div><span>${t.requests}</span><strong>${compact(item.requests)}</strong></div><div><span>${t.successRate}</span><strong>${item.successRate.toFixed(2)}%</strong></div><div><span>Tokens</span><strong>${compact(item.tokens)}</strong></div><div><span>${t.tokenCache}</span><strong>${item.cache.toFixed(1)}%</strong></div></div>`;
+  const stats = `<div class="cred-metrics"><div><span>${t.requests}</span><strong>${compact(item.requests)}</strong></div><div><span>${t.successRate}</span><strong class="cred-metric-ok">${item.successRate.toFixed(2)}%</strong></div><div><span>Tokens</span><strong>${compact(item.tokens)}</strong></div><div><span>${t.tokenCache}</span><strong>${item.cache.toFixed(1)}%</strong></div></div>`;
   const buckets = item.healthBuckets || Array.from({length: 30}, (_, idx) => idx === item.quietSlot ? 'quiet' : 'ok');
   const cells = buckets.map(state => `<i class="${state}"></i>`).join('');
-  const health = `<div class="cred-health-strip" aria-label="5h ${item.health}%"><div class="cred-health-head"><span class="cred-health-window">5h · ${number(item.health5hRequests)} ${t.requests}</span><strong>${item.health.toFixed(1)}%</strong></div><div class="cred-health-cells" aria-hidden="true">${cells}</div></div>`;
+  const health = `<div class="cred-health-strip" aria-label="5h ${item.health.toFixed(1)}%"><span class="cred-health-window">5h</span><div class="cred-health-cells" aria-hidden="true">${cells}</div><strong>${item.health.toFixed(1)}%</strong></div>`;
   const meters = item.groups
     ? item.groups.map(group => bar(t[group.label], group.remaining, group.reset, group.tokens, group.cost)).join('')
     : bar(t.window5h, item.remaining, item.reset5h, item.window5hTokens, item.window5hCost) + bar(t.windowWeekly, item.weekly, item.resetWeek, item.windowWeekTokens, item.windowWeekCost);
   const daysPct = Math.max(8, Math.min(100, Math.round(item.subscriptionDaysLeft / item.subscriptionCycleDays * 100)));
   const subLabel = t.daysLeft.replace('{n}', item.subscriptionDaysLeft);
   const footer = `<div class="cred-footer"><span class="sub-countdown">${uiIcon('clock')}<span>${subLabel}</span><span class="sub-progress" aria-hidden="true"><i style="width:${daysPct}%"></i></span></span><span class="cred-actions" aria-hidden="true"><span>${uiIcon('edit')}</span><span>${uiIcon('reset')}</span><span>${uiIcon('refresh')}</span></span></div>`;
-  return `<div class="credential-title"><div class="credential-brand">${providerBrandIcon(item.provider, item.name, `${scope}-${item.provider}`)}<strong>${item.name}</strong><span class="plan-badge" data-tone="${item.planTone}">${item.plan}</span><span class="meta-pill" data-tone="purple">• ${item.priority}</span></div><div class="credential-state"><span class="cred-toggle" aria-hidden="true"><i></i></span></div></div>${stats}${health}<div class="cred-quota-grid">${meters}</div>${footer}`;
+  return `<div class="credential-title"><div class="credential-brand">${providerBrandIcon(item.provider, item.name, `${scope}-${item.provider}`)}<div class="credential-identity"><strong class="credential-name">${item.name}</strong><div class="credential-badges">${planBadge(item.plan, item.planTone)}<span class="cred-priority">${item.priority}</span></div></div></div><div class="credential-state"><span class="cred-toggle" aria-hidden="true"><i></i></span></div></div>${stats}${health}<div class="cred-quota-grid">${meters}</div>${footer}`;
 }
 // 与 Keeper 配额历史一致：每 1% 配额的 Token 柱、费用虚线、剩余比例折线。
 export function quotaEfficiencyPoints(data) {
@@ -444,7 +445,7 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
     }
     case 'credentials': {
       const sc = selection.scope || 'stage';
-      return {main:credential(demo.credentials[0],t,number,sc),accent:credential(demo.credentials[1],t,number,sc),third:credential(demo.credentials[2],t,number,sc)};
+      return {main:credential(demo.credentials[0],t,sc),accent:credential(demo.credentials[1],t,sc),third:credential(demo.credentials[2],t,sc)};
     }
     case 'quota-history': {
       const win = selection.quotaWindow === 'weekly' ? 'weekly' : 'fiveHour';
@@ -546,7 +547,7 @@ function subscriptionRoiCard(t, scope = 'ed-roi') {
   const rows = roi.accounts.map((acc, i) => {
     const barColor = acc.avgWeeklyUsage >= 70 ? '#10b981' : acc.avgWeeklyUsage >= 35 ? '#3b82f6' : '#94a3b8';
     const tier = acc.returnMultiple >= 10 ? 'high' : acc.returnMultiple >= 1 ? 'mid' : 'low';
-    return `<div class="roi-row"><div class="roi-account">${providerBrandIcon(acc.provider, acc.name, `${scope}-ra-${i}`)}<div class="roi-account-meta"><div><strong>${acc.name}</strong><span class="plan-badge" data-tone="${acc.planTone}">${acc.plan}</span></div><span>$${acc.monthlySpend}${t.editorialPerMonth}</span></div></div><div class="roi-usage" title="${escape(t.editorialAvgUsage)} ${acc.avgWeeklyUsage}%"><span class="roi-usage-bar" aria-hidden="true"><i style="width:${acc.avgWeeklyUsage}%;background:${barColor}"></i></span><span>${acc.avgWeeklyUsage}%</span></div><div class="roi-val"><strong>$${acc.actualMonthlyValue.toFixed(0)}</strong><span>${t.editorialActualShort}</span></div><span class="roi-pill" data-tier="${tier}">×${acc.returnMultiple.toFixed(1)}</span></div>`;
+    return `<div class="roi-row"><div class="roi-account">${providerBrandIcon(acc.provider, acc.name, `${scope}-ra-${i}`)}<div class="roi-account-meta"><div><strong>${acc.name}</strong>${planBadge(acc.plan, acc.planTone)}</div><span>$${acc.monthlySpend}${t.editorialPerMonth}</span></div></div><div class="roi-usage" title="${escape(t.editorialAvgUsage)} ${acc.avgWeeklyUsage}%"><span class="roi-usage-bar" aria-hidden="true"><i style="width:${acc.avgWeeklyUsage}%;background:${barColor}"></i></span><span>${acc.avgWeeklyUsage}%</span></div><div class="roi-val"><strong>$${acc.actualMonthlyValue.toFixed(0)}</strong><span>${t.editorialActualShort}</span></div><span class="roi-pill" data-tier="${tier}">×${acc.returnMultiple.toFixed(1)}</span></div>`;
   }).join('');
   return header(t.editorialRoiTitle, [{text: t.editorialRoiSubtitle, tone: 'teal'}]) + summary + `<div class="roi-list">${rows}</div>`;
 }
