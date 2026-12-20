@@ -489,31 +489,34 @@ function tokenShareRibbons(t, scope = 'ed-ts') {
   const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
   const ts = demo.editorial.tokenShare;
   const flows = ts.flows;
-  const h = 152, w = 112, leftGap = 3, availH = h - 8 - leftGap * (flows.length - 1);
-  let yCursor = 4;
+  const w = 200, h = 220, leftX = 2, leftW = 7, startX = leftX + leftW, rightW = 3, endX = w - rightW;
   const rowH = h / flows.length;
+  const sourceHeight = Math.max(0, Math.min((h - 32) * 0.7, ...flows.map(f => f.share > 0 ? rowH * 0.78 * 100 / f.share : Infinity)));
+  const sourceY = (h - sourceHeight) / 2;
+  const labelBottomPct = +((1 - sourceY / h) * 100).toFixed(2);
+  const curveA = +(w * 0.43).toFixed(1), curveB = +(w * 0.57).toFixed(1);
   const defs = flows.map((_, i) => {
     const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
-    return `<linearGradient id="rib-${safeId}-${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${pal.base}" stop-opacity=".40"/><stop offset="100%" stop-color="${pal.light}" stop-opacity=".22"/></linearGradient>`;
+    return `<linearGradient id="rib-${safeId}-${i}" gradientUnits="userSpaceOnUse" x1="${startX}" y1="0" x2="${endX}" y2="0"><stop offset="0%" stop-color="${pal.base}" style="stop-opacity:var(--rib-stop-a,.38)"/><stop offset="100%" stop-color="${pal.light}" style="stop-opacity:var(--rib-stop-b,.22)"/></linearGradient>`;
   }).join('');
+  let cumShare = 0;
   const paths = flows.map((flow, i) => {
     const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
-    const segH = Math.max(8, availH * flow.share / 100);
-    const ly0 = yCursor, ly1 = yCursor + segH;
-    yCursor = ly1 + leftGap;
-    const rCenter = rowH * (i + 0.5);
-    const rHalf = Math.min(13, Math.max(5.5, segH * 0.42));
-    const ry0 = rCenter - rHalf, ry1 = rCenter + rHalf;
-    const cx1 = 44, cx2 = 72;
-    const d = `M10 ${ly0.toFixed(1)} C${cx1} ${ly0.toFixed(1)} ${cx2} ${ry0.toFixed(1)} ${w - 4} ${ry0.toFixed(1)} L${w - 4} ${ry1.toFixed(1)} C${cx2} ${ry1.toFixed(1)} ${cx1} ${ly1.toFixed(1)} 10 ${ly1.toFixed(1)} Z`;
+    const thickness = sourceHeight * flow.share / 100;
+    const ly0 = sourceY + sourceHeight * cumShare / 100;
+    cumShare += flow.share;
+    const ly1 = ly0 + thickness;
+    const ry0 = rowH * i + (rowH - thickness) / 2;
+    const ry1 = ry0 + thickness;
+    const d = `M${startX} ${ly0.toFixed(1)} C${curveA} ${ly0.toFixed(1)} ${curveB} ${ry0.toFixed(1)} ${endX} ${ry0.toFixed(1)} L${endX} ${ry1.toFixed(1)} C${curveB} ${ry1.toFixed(1)} ${curveA} ${ly1.toFixed(1)} ${startX} ${ly1.toFixed(1)} Z`;
     const tip = `${escape(flow.name)} · ${flow.share.toFixed(1)}% · ${compact(flow.tokens)} Tokens · ${t.editorialCacheRate} ${flow.cacheRate.toFixed(1)}% · $${flow.cost.toFixed(2)}`;
-    return `<rect x="1" y="${ly0.toFixed(1)}" width="8" height="${segH.toFixed(1)}" rx="3" fill="${pal.base}"/><path data-ribbon-flow="${i}" d="${d}" fill="url(#rib-${safeId}-${i})"><title>${tip}</title></path><rect x="${w - 4}" y="${ry0.toFixed(1)}" width="3" height="${(ry1 - ry0).toFixed(1)}" rx="1.5" fill="${pal.light}"/>`;
+    return `<g data-ribbon-flow="${i}"><path d="${d}" fill="url(#rib-${safeId}-${i})"><title>${tip}</title></path><rect x="${leftX}" y="${ly0.toFixed(1)}" width="${leftW}" height="${thickness.toFixed(1)}" fill="${pal.base}"/><rect x="${endX}" y="${ry0.toFixed(1)}" width="${rightW}" height="${thickness.toFixed(1)}" fill="${pal.base}"/></g>`;
   }).join('');
   const rows = flows.map((flow, i) => {
     const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
-    return `<div class="ribbon-row" style="--rib-ink:${pal.ink};--rib-dark:${pal.light};--rib-dot:${pal.base}"><div class="ribbon-row-left">${providerBrandIcon(flow.provider, flow.name, `${scope}-rf-${i}`)}<div class="ribbon-row-info"><strong>${flow.name}</strong><span>${compact(flow.tokens)} · ${t.editorialCacheRate} ${flow.cacheRate.toFixed(1)}%</span></div></div><div class="ribbon-row-right"><strong class="ribbon-share">${flow.share.toFixed(1)}%</strong><span>$${flow.cost.toFixed(2)}</span></div></div>`;
+    return `<div class="ribbon-row" style="--rib-ink:${pal.ink};--rib-dark:${pal.light};--rib-dot:${pal.base}"><div class="ribbon-topline">${providerBrandIcon(flow.provider, flow.name, `${scope}-rf-${i}`)}<span class="ribbon-name">${flow.name}</span><strong class="ribbon-share">${flow.share.toFixed(1)}%</strong></div><div class="ribbon-subline"><span>${compact(flow.tokens)}</span><span class="ribbon-cache">${t.editorialCacheRate}<strong>${flow.cacheRate.toFixed(1)}%</strong></span><span>$${flow.cost.toFixed(2)}</span></div></div>`;
   }).join('');
-  return header(t.editorialTokenShare, [{text: t.editorialWindow30m, tone: 'blue'}, {text: `${compact(ts.totalTokens)} · $${ts.totalCost.toFixed(2)}`}]) + `<div class="ribbon-stage">${svg(`<defs>${defs}</defs>${paths}`, t.editorialTokenShare, `0 0 ${w} ${h}`).replace('<svg ', '<svg class="ribbon-svg" preserveAspectRatio="none" ')}<div class="ribbon-rows">${rows}</div></div>`;
+  return header(t.editorialTokenShare, [{text: t.editorialWindow30m, tone: 'blue'}, {text: `${compact(ts.totalTokens)} · $${ts.totalCost.toFixed(2)}`}]) + `<div class="ribbon-stage"><div class="ribbon-canvas-wrap"><span class="ribbon-total" style="bottom:calc(${labelBottomPct}% + 6px)" aria-hidden="true">100%</span>${svg(`<defs>${defs}</defs>${paths}`, t.editorialTokenShare, `0 0 ${w} ${h}`).replace('<svg ', '<svg class="ribbon-svg" preserveAspectRatio="none" ')}</div><div class="ribbon-rows">${rows}</div></div>`;
 }
 function tokenCompositionRing(t, number, scope = 'ed-comp') {
   const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
