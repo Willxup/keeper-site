@@ -10,6 +10,7 @@ const languageTrigger = document.querySelector('#language');
 const languageMenu = document.querySelector('#language-menu');
 const languageOptions = [...languageMenu.querySelectorAll('[data-language]')];
 const themeToggle = document.querySelector('#theme-toggle');
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 const demoWrap = document.querySelector('.demo-cta-wrap');
 const demoTrigger = document.querySelector('#demo-trigger');
 const demoPopover = document.querySelector('#demo-popover');
@@ -54,8 +55,12 @@ function updateThemeButton() {
 }
 function setTheme(value, persist = false) {
   theme = value === 'dark' ? 'dark' : 'light';
-  if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
-  else delete document.documentElement.dataset.theme;
+  if (theme === 'dark') {
+    if (document.documentElement.dataset.theme !== 'dark') document.documentElement.dataset.theme = 'dark';
+  } else if ('theme' in document.documentElement.dataset) {
+    delete document.documentElement.dataset.theme;
+  }
+  if (themeColorMeta) themeColorMeta.content = theme === 'dark' ? '#151412' : '#faf9f6';
   updateThemeButton();
   if (persist) {
     try { localStorage.setItem('keeper-site-theme', theme); } catch { /* 受限上下文忽略持久化。 */ }
