@@ -49,4 +49,4 @@ const licenseNotice = await read('LICENSE');
 html = html.replace('<!doctype html>', () => `<!doctype html>\n<!--\n${licenseNotice}\n-->`);
 await mkdir(new URL('dist/', root), { recursive: true });
 await writeFile(new URL('dist/index.html', root), html);
-console.log(`Built dist/index.html (${Math.round(Buffer.byteLength(html) / 1024)} KiB); original Keeper logo, 6 live-rendered demos, 3 locales, zero screenshots.`);
+console.log(`Built dist/index.html (${Math.round(Buffer.byteLength(html) / 1024)} KiB); original Keeper logo, 7 live-rendered demos, 3 locales, zero screenshots.`);

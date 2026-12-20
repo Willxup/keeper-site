@@ -79,5 +79,91 @@
     {"id":"7f4a9c2e-8b14-4d30-9a71-5e2c8f10a81f","shortId":"7f4a…a81f","client":"claude-code","clientName":"Claude Code","timeRange":"14:04 – 14:32","requests":48,"success":48,"failed":0,"successRate":100.0,"healthBuckets":[5,5,5,5,0,5,5,5,5,5,0,5,5,5,5,5],"primaryModel":"Claude Opus 5.5","primaryProvider":"claude","extraModels":2,"modelShares":[{"name":"Claude Opus 5.5","provider":"claude","share":78},{"name":"Gemini 4 Carbon","provider":"gemini","share":14},{"name":"GPT 6 Astra","provider":"openai","share":8}],"subagents":4,"avgTtft":0.38,"avgLatency":4.42,"tokens":2840000,"input":2680000,"cached":2540000,"cacheWrite":68000,"output":160000,"reasoning":42000,"cacheRate":94.8,"cost":5.18},
     {"id":"3c8e1d74-6a29-4f08-b52e-9d04c217e4b2","shortId":"3c8e…e4b2","client":"codex-cli","clientName":"Codex CLI","timeRange":"13:18 – 14:29","requests":64,"success":63,"failed":1,"successRate":98.44,"healthBuckets":[5,5,5,5,5,5,0,5,5,3,5,5,5,5,5,5],"primaryModel":"GPT 6 Astra","primaryProvider":"openai","extraModels":1,"modelShares":[{"name":"GPT 6 Astra","provider":"openai","share":84},{"name":"Claude Opus 5.5","provider":"claude","share":16}],"subagents":2,"avgTtft":0.58,"avgLatency":6.15,"tokens":4120000,"input":3910000,"cached":3660000,"cacheWrite":94000,"output":210000,"reasoning":76000,"cacheRate":93.6,"cost":4.54},
     {"id":"9b2f5a10-4c73-4e82-8d19-2a6b7c39d90c","shortId":"9b2f…d90c","client":"t3-code","clientName":"T3 Code","timeRange":"11:42 – 13:56","requests":32,"success":32,"failed":0,"successRate":100.0,"healthBuckets":[0,5,5,5,5,0,5,5,5,5,5,5,0,5,5,5],"primaryModel":"Claude Opus 5.5","primaryProvider":"claude","extraModels":2,"modelShares":[{"name":"Claude Opus 5.5","provider":"claude","share":52},{"name":"GPT 6 Astra","provider":"openai","share":31},{"name":"Gemini 4 Carbon","provider":"gemini","share":17}],"subagents":6,"avgTtft":0.44,"avgLatency":5.08,"tokens":1960000,"input":1830000,"cached":1680000,"cacheWrite":52000,"output":130000,"reasoning":38000,"cacheRate":91.8,"cost":2.86}
-  ]
+  ],
+  "ranking": {
+    "ttftScale": {"t0":0,"t1":200,"t2":300,"t3":600,"labels":["0ms","200ms","300ms","600ms+"]},
+    "boards": {
+      "usage": {
+        "total30d":"1.18T","total30dValue":1180.0,"today":"32.40B","todayValue":32.40,
+        "sparkline":[112.29,105.45,106.66,124.31,105.75,130.07,112.74,138.74,128.61,115.38],
+        "podium":[
+          {"rank":1,"handle":"kuro-dev","initials":"KD","hue":"#8b5cf6","clients":["keeper"],"value":2480000000,"display":"2.48B","pct":100},
+          {"rank":2,"handle":"mira.ai","initials":"MA","hue":"#f59e0b","clients":["keeper","oh-my-cpa"],"value":1960000000,"display":"1.96B","pct":79},
+          {"rank":3,"handle":"zenith-ops","initials":"ZO","hue":"#0ea5e9","clients":["oh-my-cpa"],"value":1540000000,"display":"1.54B","pct":62}
+        ],
+        "rows":[
+          {"rank":4,"handle":"soren_lab","initials":"SL","hue":"#10b981","clients":["keeper"],"value":1280000000,"display":"1.28B","pct":52},
+          {"rank":5,"handle":"lin-studio","initials":"LS","hue":"#3b82f6","clients":["keeper"],"value":1120000000,"display":"1.12B","pct":45},
+          {"rank":14,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":689420000,"display":"689.42M","pct":28,"isSelf":true}
+        ]
+      },
+      "cost": {
+        "total30d":"$1.45M","total30dValue":1446100,"today":"$40,173","todayValue":40173,
+        "sparkline":[138518,129394,129683,152987,130077,158106,138268,171095,156592,141380],
+        "podium":[
+          {"rank":1,"handle":"kuro-dev","initials":"KD","hue":"#f43f5e","clients":["keeper"],"value":3420.5,"display":"$3,420.50","pct":100},
+          {"rank":2,"handle":"mira.ai","initials":"MA","hue":"#f59e0b","clients":["keeper","oh-my-cpa"],"value":2890.2,"display":"$2,890.20","pct":84},
+          {"rank":3,"handle":"akira.sh","initials":"AS","hue":"#0ea5e9","clients":["keeper"],"value":2310.8,"display":"$2,310.80","pct":68}
+        ],
+        "rows":[
+          {"rank":4,"handle":"zenith-ops","initials":"ZO","hue":"#8b5cf6","clients":["oh-my-cpa"],"value":1845.4,"display":"$1,845.40","pct":54},
+          {"rank":5,"handle":"vortex-cc","initials":"VC","hue":"#0d9488","clients":["keeper"],"value":1520.1,"display":"$1,520.10","pct":44},
+          {"rank":12,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":929.5,"display":"$929.50","pct":27,"isSelf":true}
+        ]
+      },
+      "cache": {
+        "total30d":"92.3%","total30dValue":92.3,"today":"93.1%","todayValue":93.1,
+        "sparkline":[90.8,91.2,91.5,91.8,92.1,92.4,92.6,92.8,93.0,93.1],
+        "podium":[
+          {"rank":1,"handle":"lin-studio","initials":"LS","hue":"#0ea5e9","clients":["keeper"],"value":97.6,"display":"97.6%","pct":100},
+          {"rank":2,"handle":"soren_lab","initials":"SL","hue":"#f59e0b","clients":["keeper"],"value":96.8,"display":"96.8%","pct":99},
+          {"rank":3,"handle":"taki-cloud","initials":"TC","hue":"#6366f1","clients":["keeper","oh-my-cpa"],"value":96.1,"display":"96.1%","pct":98}
+        ],
+        "rows":[
+          {"rank":4,"handle":"nova-node","initials":"NN","hue":"#10b981","clients":["keeper"],"value":95.5,"display":"95.5%","pct":98},
+          {"rank":5,"handle":"kuro-dev","initials":"KD","hue":"#8b5cf6","clients":["keeper"],"value":95.1,"display":"95.1%","pct":97},
+          {"rank":7,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":94.8,"display":"94.8%","pct":97,"isSelf":true}
+        ]
+      },
+      "success": {
+        "total30d":"99.70%","total30dValue":99.70,"today":"99.73%","todayValue":99.73,
+        "sparkline":[99.58,99.62,99.65,99.68,99.66,99.71,99.72,99.74,99.73,99.73],
+        "podium":[
+          {"rank":1,"handle":"orion_io","initials":"OI","hue":"#10b981","clients":["keeper"],"value":99.92,"display":"99.92","pct":100},
+          {"rank":2,"handle":"soren_lab","initials":"SL","hue":"#f59e0b","clients":["keeper"],"value":99.86,"display":"99.86","pct":99},
+          {"rank":3,"handle":"akira.sh","initials":"AS","hue":"#0ea5e9","clients":["keeper","oh-my-cpa"],"value":99.81,"display":"99.81","pct":99}
+        ],
+        "rows":[
+          {"rank":4,"handle":"mira.ai","initials":"MA","hue":"#8b5cf6","clients":["keeper","oh-my-cpa"],"value":99.77,"display":"99.77","pct":99},
+          {"rank":5,"handle":"nova-node","initials":"NN","hue":"#14b8a6","clients":["keeper"],"value":99.74,"display":"99.74","pct":99},
+          {"rank":6,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":99.71,"display":"99.71","pct":99,"isSelf":true}
+        ]
+      },
+      "ttft": {
+        "total30d":"471ms","total30dValue":471,"today":"452ms","todayValue":452,
+        "sparkline":[512,498,488,482,476,469,465,461,456,452],
+        "podium":[
+          {"rank":1,"handle":"taki-cloud","initials":"TC","hue":"#10b981","clients":["keeper"],"value":186,"ttftMs":186,"display":"186ms","deltaMs":0,"zone":"fast","posPct":29.5},
+          {"rank":2,"handle":"nova-node","initials":"NN","hue":"#f59e0b","clients":["keeper"],"value":234,"ttftMs":234,"display":"234ms","deltaMs":48,"zone":"moderate","posPct":45.0},
+          {"rank":3,"handle":"orion_io","initials":"OI","hue":"#0ea5e9","clients":["oh-my-cpa"],"value":278,"ttftMs":278,"display":"278ms","deltaMs":92,"zone":"moderate","posPct":58.0}
+        ],
+        "rows":[
+          {"rank":4,"handle":"akira.sh","initials":"AS","hue":"#8b5cf6","clients":["keeper"],"value":326,"ttftMs":326,"display":"326ms","deltaMs":140,"zone":"slow","posPct":85.0},
+          {"rank":5,"handle":"vortex-cc","initials":"VC","hue":"#f43f5e","clients":["oh-my-cpa"],"value":388,"ttftMs":388,"display":"388ms","deltaMs":202,"zone":"slow","posPct":90.9},
+          {"rank":9,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":462,"ttftMs":462,"display":"462ms","deltaMs":276,"zone":"slow","posPct":93.9,"isSelf":true}
+        ]
+      }
+    },
+    "insights": {
+      "daily":[[12.32,10.91,5.98,3.86,2.54],[13.34,11.42,6.09,4.02,2.75],[14.1,11.62,6.16,4.23,2.95],[13.98,11.19,6.04,4.32,2.99],[13.35,10.59,5.95,4.34,2.92],[10.47,8.45,4.94,3.59,2.33],[10.04,8.4,5.03,3.57,2.23],[12.67,11.05,6.61,4.51,2.77],[13.37,11.97,6.99,4.6,2.85],[14.22,12.76,7.18,4.63,2.96],[14.57,12.78,6.93,4.5,3],[14.57,12.31,6.53,4.36,3.01],[11.91,9.7,5.16,3.59,2.51],[11.65,9.26,5.06,3.65,2.51],[14.56,11.57,6.59,4.82,3.21],[14.79,12.06,7.12,5.15,3.29],[14.95,12.7,7.62,5.34,3.31],[14.69,12.96,7.71,5.19,3.19],[14.47,13.01,7.51,4.9,3.06],[12.02,10.73,5.96,3.84,2.49],[12.23,10.6,5.69,3.72,2.51],[16.01,13.36,7.07,4.79,3.32],[16.86,13.6,7.28,5.14,3.58],[17.24,13.67,7.57,5.5,3.75],[16.61,13.28,7.67,5.6,3.68],[15.64,12.92,7.69,5.51,3.49],[12.36,10.64,6.39,4.41,2.72],[12.15,10.81,6.38,4.24,2.62],[15.84,14.24,8.12,5.26,3.32],[11.62,9.64,5.38,3.62,2.14]],
+      "weekly":[[13.6,14.9,7,4.8,3.4],[14,15.3,7.3,5,3.5],[14.2,15.4,7.5,5,3.6],[14.6,15.7,7.7,5.1,3.7],[15.3,16.4,8.1,5.4,3.8],[16,17.2,8.6,5.6,4],[16.2,17.2,8.7,5.7,4.1],[15.8,16.7,8.4,5.6,4],[15.5,16.4,8.2,5.5,3.9],[16.3,17,8.5,5.7,4.1],[18.2,19,9.4,6.4,4.6],[20.7,21.4,10.6,7.2,5.3],[22.6,23.4,11.4,7.9,5.8],[23.8,24.5,11.8,8.3,6.1],[24.8,25.3,12.1,8.6,6.3],[26.2,26.6,12.7,9.1,6.7],[27.9,28.3,13.3,9.7,7.1],[29,29.2,13.7,10,7.3],[28.7,28.8,13.5,9.9,7.3],[27.9,27.8,13.1,9.6,7],[28.2,27.9,13.2,9.7,7],[30.7,30.2,14.4,10.5,7.6],[34.6,34,16.4,11.9,8.5],[38.3,37.4,18.2,13.1,9.4],[40.5,39.3,19.5,13.8,9.8],[41.6,40.3,20.2,14.2,10],[43.2,41.5,21.2,14.7,10.3],[45.6,43.6,22.5,15.5,10.8],[47.5,45.2,23.7,16.1,11.2],[47.4,45,23.8,16.1,11.2],[45.8,43.1,23,15.5,10.7],[44.7,41.9,22.5,15.1,10.5],[46.8,43.6,23.5,15.8,10.9],[52,48.3,26,17.5,12.1],[58,53.6,28.7,19.6,13.5],[62.2,57.1,30.4,20.9,14.5],[64.1,58.6,31,21.5,14.9],[65.7,59.8,31.3,22,15.4],[68.6,62.1,32.3,23,16.1],[71.9,64.8,33.3,24.1,16.9],[73,65.4,33.4,24.4,17.2],[70.9,63.2,32,23.6,16.7],[67.9,60.3,30.4,22.6,16.1],[68.3,60.3,30.3,22.8,16.2],[74,65,32.7,24.6,17.5],[82.4,72,36.4,27.4,19.6],[89.3,77.6,39.6,29.6,21.2],[92.6,80,41.2,30.6,21.9],[93.9,80.7,42.1,31,22.2],[96.3,82.5,43.6,31.8,22.7],[100.3,85.5,45.9,33.1,23.5],[102.8,87,47.5,33.8,24],[55.2,46.5,25.8,18.1,12.8]],
+      "models":[
+        {"name":"Claude Opus 5.5","provider":"claude","color":"#397cf5","share":35.0,"sparkline":[39.76,37.8,36.08,43.36,38.12,44.43,38.72,50.11,44.61,39.61],"metrics":{"usage":412.6,"cost":742680,"cache":94.2,"requests":42.8,"okRate":99.84,"ttftMs":410,"latencyS":4.62},"deltas":{"usage":"+18.4%","cost":"+14.2%","cache":"+1.4 pp","requests":"+15.8%","okRate":"+0.08 pp","ttftMs":"-36ms","latencyS":"-0.28s"},"tokenMix":{"cacheRead":84.6,"input":2.8,"cacheWrite":2.4,"output":6.8,"reasoning":3.4}},
+        {"name":"GPT 6 Astra","provider":"openai","color":"#11b48d","share":29.5,"sparkline":[33.95,30.23,31.42,37.85,30.53,37.72,34.34,40.63,36.84,34.69],"metrics":{"usage":348.2,"cost":383020,"cache":93.4,"requests":39.4,"okRate":99.76,"ttftMs":540,"latencyS":5.84},"deltas":{"usage":"+11.2%","cost":"+9.6%","cache":"+0.9 pp","requests":"+10.4%","okRate":"+0.05 pp","ttftMs":"-24ms","latencyS":"-0.19s"},"tokenMix":{"cacheRead":83.2,"input":3.4,"cacheWrite":2.5,"output":6.7,"reasoning":4.2}},
+        {"name":"Gemini 4 Carbon","provider":"gemini","color":"#9265ed","share":16.6,"sparkline":[18.23,16.93,18.63,20.64,16.81,22.45,19.16,21.92,21.75,19.88],"metrics":{"usage":196.4,"cost":235680,"cache":90.8,"requests":26.2,"okRate":99.68,"ttftMs":380,"latencyS":3.95},"deltas":{"usage":"+22.6%","cost":"+19.1%","cache":"+1.8 pp","requests":"+20.5%","okRate":"+0.11 pp","ttftMs":"-48ms","latencyS":"-0.31s"},"tokenMix":{"cacheRead":81.0,"input":5.6,"cacheWrite":2.6,"output":8.0,"reasoning":2.8}},
+        {"name":"DeepSeek V4","provider":"deepseek","color":"#f2a023","share":11.4,"sparkline":[12.11,12.25,12.68,13.49,12.06,15.68,12.46,15.43,15.52,13.12],"metrics":{"usage":134.8,"cost":53920,"cache":89.2,"requests":21.6,"okRate":99.42,"ttftMs":690,"latencyS":6.40},"deltas":{"usage":"+29.4%","cost":"+24.8%","cache":"+2.1 pp","requests":"+26.2%","okRate":"+0.19 pp","ttftMs":"-54ms","latencyS":"-0.42s"},"tokenMix":{"cacheRead":78.5,"input":6.8,"cacheWrite":2.7,"output":6.2,"reasoning":5.8}},
+        {"name":"Qwen 3.5 Coder","provider":"qwen","color":"#f35a7c","share":7.5,"sparkline":[8.24,8.24,7.85,8.97,8.23,9.79,8.06,10.65,9.89,8.08],"metrics":{"usage":88.0,"cost":30800,"cache":87.6,"requests":16.4,"okRate":99.58,"ttftMs":320,"latencyS":3.18},"deltas":{"usage":"+15.1%","cost":"+12.4%","cache":"+1.2 pp","requests":"+13.9%","okRate":"+0.06 pp","ttftMs":"-18ms","latencyS":"-0.15s"},"tokenMix":{"cacheRead":77.6,"input":8.6,"cacheWrite":2.4,"output":8.6,"reasoning":2.8}}
+      ]
+    }
+  }
 }

@@ -43,7 +43,7 @@ test('Token Trends preserves model totals and supports independently hidden seri
     assert.match(renderPreview('overview',period,language).accent,/token-activity-heatmap/);
   }
 });
-const views = ['overview','realtime','analysis','request-events','credentials','quota-history'];
+const views = ['overview','realtime','analysis','ranking','request-events','credentials','quota-history'];
 
 test('credentials expose three providers and quota history uses the actual per-point chart series', () => {
   for (const language of ['en','zh-cn','zh-tw']) {
@@ -190,6 +190,25 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(quotaWeekly.accent, /70\.40M/);
     assert.match(quotaWeekly.accent, /220\.00M/);
     assert.match(quotaWeekly.accent, /29,000/);
+    const rankUsage = renderPreview('ranking','day',language);
+    assert.match(rankUsage.main, /data-ranking-board="usage" aria-pressed="true"/);
+    assert.match(rankUsage.main, /podium-card" data-rank="1"/);
+    assert.match(rankUsage.main, /my-rank-badge/);
+    assert.match(rankUsage.main, /689\.42M/);
+    assert.match(rankUsage.accent, /data-ranking-granularity="daily" aria-pressed="true"/);
+    assert.match(rankUsage.accent, /data-live-bar="true"/);
+    assert.match(rankUsage.accent, /DeepSeek V4/);
+    assert.match(rankUsage.accent, /Qwen 3\.5 Coder/);
+    const rankTtft = renderPreview('ranking','day',language,{rankingBoard:'ttft'});
+    assert.match(rankTtft.main, /ttft-ruler/);
+    assert.match(rankTtft.main, /186ms/);
+    const rankWeekly = renderPreview('ranking','day',language,{rankingGranularity:'weekly',rankingModel:0,rankingMetric:'ttftMs'});
+    assert.match(rankWeekly.accent, /data-ranking-granularity="weekly" aria-pressed="true"/);
+    assert.match(rankWeekly.accent, /data-ranking-metric="ttftMs" aria-pressed="true"/);
+    assert.match(rankWeekly.accent, /410ms/);
+    assert.match(rankWeekly.accent, /token-mix-bar/);
+    const mixSum = Object.values(demo.ranking.insights.models[0].tokenMix).reduce((a,b) => a+b, 0);
+    assert.ok(Math.abs(mixSum - 100) < 0.01);
   }
 });
 test('time ranges and record/model selection change the rendered data', () => {

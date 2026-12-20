@@ -1,6 +1,6 @@
 import demo from './demo.json' with { type: 'json' };
 import previewCopy from './preview-copy.json' with { type: 'json' };
-import { providerBrandIcon, clientIcon, uiIcon } from './icons.mjs';
+import { providerBrandIcon, clientIcon, rankingClientMark, uiIcon } from './icons.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sum = values => values.reduce((total, value) => total + value, 0);
@@ -234,6 +234,114 @@ function quotaCombo(data, t, scope = 'qh') {
 function quotaLegend(t) {
   return `<div class="quota-combo-legend"><span><i class="quota-direct"></i>${t.quotaDirect}</span><span><i class="quota-averaged"></i>${t.quotaAveraged}</span><span><i class="quota-cost-line"></i>USD/1%</span><span><i class="quota-remaining-line"></i>${t.remaining}</span></div>`;
 }
+const RANKING_BOARDS = [
+  { key: 'usage', labelKey: 'rankingBoardUsage', accent: '#8b5cf6' },
+  { key: 'cost', labelKey: 'rankingBoardCost', accent: '#f43f5e' },
+  { key: 'cache', labelKey: 'rankingBoardCache', accent: '#0ea5e9' },
+  { key: 'success', labelKey: 'rankingBoardSuccess', accent: '#10b981' },
+  { key: 'ttft', labelKey: 'rankingBoardTtft', accent: '#f59e0b' }
+];
+const RANKING_METRICS = [
+  { key: 'usage', labelKey: 'rankingMetricUsage', fmt: v => `${v.toFixed(1)}B` },
+  { key: 'cost', labelKey: 'rankingMetricCost', fmt: v => `$${Math.round(v / 1000)}K` },
+  { key: 'cache', labelKey: 'rankingMetricCache', fmt: v => `${v.toFixed(1)}%` },
+  { key: 'requests', labelKey: 'rankingMetricReqs', fmt: v => `${v.toFixed(1)}M` },
+  { key: 'okRate', labelKey: 'rankingMetricOk', fmt: v => `${v.toFixed(2)}%` },
+  { key: 'ttftMs', labelKey: 'rankingMetricTtft', fmt: v => `${v}ms` },
+  { key: 'latencyS', labelKey: 'rankingMetricLatency', fmt: v => `${v.toFixed(2)}s` }
+];
+function sparklineSvg(values, stroke, w = 52, h = 16) {
+  const min = Math.min(...values), max = Math.max(...values), span = Math.max(1e-6, max - min);
+  const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1) * (w - 2) + 1).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(' ');
+  return `<svg class="spark-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function ttftRuler(entry, t, compactMode = false) {
+  const zones = ['fast', 'moderate', 'slow'];
+  const segs = zones.map(z => `<i class="ttft-seg ${z}${entry.zone === z ? ' active' : ''}"></i>`).join('');
+  const delta = entry.deltaMs === 0 ? `<span class="ttft-delta fastest">${t.rankingFastest}</span>` : `<span class="ttft-delta">+${entry.deltaMs}ms</span>`;
+  return `<div class="ttft-ruler${compactMode ? ' compact' : ''}" data-zone="${entry.zone}"><div class="ttft-track" aria-hidden="true">${segs}<span class="ttft-pin" style="left:${entry.posPct}%"></span></div>${delta}</div>`;
+}
+function rankingBoardCard(t, activeBoard = 'usage') {
+  const boardKey = RANKING_BOARDS.some(b => b.key === activeBoard) ? activeBoard : 'usage';
+  const board = demo.ranking.boards[boardKey];
+  const isTtft = boardKey === 'ttft';
+  const isSuccess = boardKey === 'success';
+  const kpis = RANKING_BOARDS.map(b => {
+    const bd = demo.ranking.boards[b.key];
+    return `<button type="button" class="rank-kpi" data-ranking-board="${b.key}" aria-pressed="${boardKey === b.key}" style="--accent:${b.accent}"><span class="rank-kpi-label">${t[b.labelKey]}</span><strong>${bd.total30d}</strong>${sparklineSvg(bd.sparkline, b.accent, 46, 13)}</button>`;
+  }).join('');
+  const orderedPodium = [board.podium[1], board.podium[0], board.podium[2]];
+  const podiumHtml = orderedPodium.map(entry => {
+    const marks = entry.clients.map(c => rankingClientMark(c)).join('');
+    const val = isSuccess ? `${entry.display} <small>${t.rankingPts}</small>` : entry.display;
+    const visual = isTtft
+      ? ttftRuler(entry, t, false)
+      : `<div class="podium-gauge" aria-hidden="true"><i style="width:${entry.pct}%"></i></div>`;
+    return `<div class="podium-card" data-rank="${entry.rank}"><div class="podium-top"><span class="podium-crest">#${entry.rank}</span><span class="podium-clients">${marks}</span></div><div class="podium-user"><span class="rank-avatar" style="--hue:${entry.hue}">${entry.initials}</span><span class="podium-handle">${escape(entry.handle)}</span></div><strong class="podium-value">${val}</strong>${visual}</div>`;
+  }).join('');
+  const rowsHtml = board.rows.map(entry => {
+    const marks = entry.clients.map(c => rankingClientMark(c)).join('');
+    const val = isSuccess ? `${entry.display} ${t.rankingPts}` : entry.display;
+    const selfBadge = entry.isSelf ? `<span class="my-rank-badge"><i aria-hidden="true"></i>${t.rankingMyRank}</span>` : '';
+    const bar = isTtft
+      ? ttftRuler(entry, t, true)
+      : `<div class="rank-row-bar" aria-hidden="true"><i style="width:${entry.pct}%"></i></div>`;
+    return `<div class="rank-row${entry.isSelf ? ' is-self' : ''}"><span class="rank-pos">#${entry.rank}</span><span class="rank-avatar sm" style="--hue:${entry.hue}">${entry.initials}</span><span class="rank-handle">${escape(entry.handle)}${marks}${selfBadge}</span>${bar}<strong class="rank-val">${val}</strong></div>`;
+  }).join('');
+  return header(t.rankingOverview, [{label: t.rankingToday, value: board.today, tone: 'blue'}]) + `<div class="rank-kpi-strip" role="group" aria-label="${escape(t.rankingOverview)}">${kpis}</div><div class="podium-stage">${podiumHtml}</div><div class="rank-rows">${rowsHtml}</div>`;
+}
+function rankingInsightsCard(t, granularity = 'daily', selectedModel = -1, activeMetric = 'usage', scope = 'rank') {
+  const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
+  const gran = granularity === 'weekly' ? 'weekly' : 'daily';
+  const buckets = demo.ranking.insights[gran];
+  const models = demo.ranking.insights.models;
+  const switcher = `<div class="mini-switcher" role="group" aria-label="${escape(t.rankingInsights)}"><button type="button" data-ranking-granularity="daily" aria-pressed="${gran === 'daily'}">${t.rankingDaily}</button><button type="button" data-ranking-granularity="weekly" aria-pressed="${gran === 'weekly'}">${t.rankingWeekly}</button></div>`;
+  const totals = buckets.map(b => sum(b));
+  const peak = Math.max(1, ...totals);
+  const w = 360, h = 92, gap = gran === 'weekly' ? 1.4 : 2.2;
+  const step = w / buckets.length;
+  const barW = Math.max(2, step - gap);
+  const hatch = `<defs><pattern id="rh-${safeId}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="rgba(255,255,255,.72)" stroke-width="1.6"/></pattern></defs>`;
+  const bars = buckets.map((bucket, idx) => {
+    const isLast = idx === buckets.length - 1;
+    let base = h - 4;
+    const x = +(idx * step + gap / 2).toFixed(2);
+    const totalB = totals[idx].toFixed(1);
+    const segs = bucket.map((val, m) => {
+      const segH = Math.max(1, val / peak * (h - 10));
+      base -= segH;
+      const op = selectedModel < 0 || selectedModel === m ? 0.92 : 0.16;
+      return `<rect x="${x}" y="${base.toFixed(2)}" width="${barW.toFixed(2)}" height="${segH.toFixed(2)}" rx="1" fill="${models[m].color}" opacity="${op}"><title>${models[m].name} · ${val.toFixed(1)}B (${totalB}B)</title></rect>`;
+    }).join('');
+    const totalH = totals[idx] / peak * (h - 10);
+    const liveOverlay = isLast ? `<rect data-live-bar="true" x="${x}" y="${(h - 4 - totalH).toFixed(2)}" width="${barW.toFixed(2)}" height="${totalH.toFixed(2)}" rx="1" fill="url(#rh-${safeId})" pointer-events="none"/>` : '';
+    return segs + liveOverlay;
+  }).join('');
+  const liveText = gran === 'weekly' ? t.rankingLiveWeek : t.rankingLiveToday;
+  const chart = `<div class="insights-chart-wrap">${svg(hatch + bars, t.rankingInsights, `0 0 ${w} ${h}`).replace('<svg ', '<svg preserveAspectRatio="none" ')}<div class="insights-axis"><span>${gran === 'weekly' ? 'W01' : 'D01'}</span><span class="insights-live-label"><i aria-hidden="true"></i>${liveText}</span></div></div>`;
+  let body;
+  if (selectedModel >= 0 && selectedModel < models.length) {
+    const m = models[selectedModel];
+    const mKey = RANKING_METRICS.some(item => item.key === activeMetric) ? activeMetric : 'usage';
+    const currentDef = RANKING_METRICS.find(item => item.key === mKey);
+    const pills = RANKING_METRICS.map(item => `<button type="button" data-ranking-metric="${item.key}" aria-pressed="${mKey === item.key}">${t[item.labelKey]}</button>`).join('');
+    const mix = m.tokenMix;
+    const segments = [
+      { key: 'tokenCacheRead', val: mix.cacheRead, color: '#11b48d' },
+      { key: 'tokenUncached', val: mix.input, color: '#397cf5' },
+      { key: 'tokenCacheWrite', val: mix.cacheWrite, color: '#f2a023' },
+      { key: 'tokenOutput', val: mix.output, color: '#9265ed' },
+      { key: 'tokenReasoning', val: mix.reasoning, color: '#f35a7c' }
+    ];
+    const mixBar = segments.map(s => `<i style="width:${s.val}%;background:${s.color}" title="${escape(t[s.key])} · ${s.val}%"></i>`).join('');
+    const mixLegend = segments.map(s => `<span><i style="background:${s.color}"></i>${t[s.key]} <strong>${s.val}%</strong></span>`).join('');
+    body = `<div class="model-detail-panel"><div class="model-detail-head"><button type="button" class="rank-back-btn" data-ranking-model="-1">${uiIcon('back')}<span>${t.rankingBack}</span></button><div class="model-detail-title">${providerBrandIcon(m.provider, m.name, `${scope}-md-${selectedModel}`)}<strong>${m.name}</strong><span class="meta-pill" data-tone="blue">${m.share.toFixed(1)}%</span></div></div><div class="metric-pill-bar" role="group" aria-label="${escape(m.name)}">${pills}</div><div class="model-detail-hero"><div><span>${t[currentDef.labelKey]}</span><strong>${currentDef.fmt(m.metrics[mKey])}</strong></div><span class="delta-pill">${m.deltas[mKey]} <small>${t.rankingDelta30d}</small></span></div><div class="token-mix-block"><div class="token-mix-head"><span>${t.rankingTokenMix}</span><strong>100%</strong></div><div class="token-mix-bar" aria-label="${escape(t.rankingTokenMix)}">${mixBar}</div><div class="token-mix-legend">${mixLegend}</div></div></div>`;
+  } else {
+    const rows = models.map((m, idx) => `<button type="button" class="insight-model-row" data-ranking-model="${idx}">${providerBrandIcon(m.provider, m.name, `${scope}-im-${idx}`)}<span class="insight-model-name">${m.name}</span>${sparklineSvg(m.sparkline, m.color, 44, 14)}<span class="insight-model-share">${m.share.toFixed(1)}%</span><strong>${m.metrics.usage.toFixed(1)}B</strong></button>`).join('');
+    body = `<div class="insight-model-list">${rows}</div>`;
+  }
+  return `<div class="demo-card-head"><div class="demo-card-heading">${t.rankingInsights}</div>${switcher}</div>${chart}${body}`;
+}
 // Keeper UsageComparisonCharts 的原始堆叠面积配色；图形与图例共用同一组系列。
 const tokenColors = ['#cfe3fc','#387ff5','#234f91'];
 const tokenStrokes = ['#3b82f6','#2563eb','#173768'];
@@ -310,6 +418,12 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
       const activeLabel = selectedModel >= 0 ? demo.models[selectedModel].name : compact(sum(data.tokens)) + ' Tokens';
       main = header(t.distribution, activeLabel, 'purple') + donut(data, t, selectedModel, selection.scope || 'stage');
       accent = header(t.tokenTrend, [{label:t.totalCost,value:'$'+sum(data.costs).toFixed(2),tone:'teal'}]) + `<div class="demo-plot compact-plot">${stackedBars(data,t,selectedModel)}</div>` + `<div class="plot-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>`;
+      break;
+    }
+    case 'ranking': {
+      const sc = selection.scope || 'stage';
+      main = rankingBoardCard(t, selection.rankingBoard || 'usage');
+      accent = rankingInsightsCard(t, selection.rankingGranularity || 'daily', selection.rankingModel ?? -1, selection.rankingMetric || 'usage', sc);
       break;
     }
     case 'request-events': {

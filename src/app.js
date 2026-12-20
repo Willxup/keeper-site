@@ -1,10 +1,10 @@
 const copy = /* COPY */;
 /* PREVIEW_RENDERER */
-const views = ['overview', 'realtime', 'analysis', 'request-events', 'credentials', 'quota-history'];
+const views = ['overview', 'realtime', 'analysis', 'ranking', 'request-events', 'credentials', 'quota-history'];
 let language = 'en';
 let currentView = 'overview';
 const period = 'day';
-const selection = { model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response' };
+const selection = { model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'usage', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage' };
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const languageTrigger = document.querySelector('#language');
 const languageMenu = document.querySelector('#language-menu');
@@ -91,7 +91,7 @@ function stabilizeStage(force = false) {
   stage.parentElement.append(probe);
   let height = 0;
   try {
-    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', scope: 'probe'};
+    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'usage', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage', scope: 'probe'};
     for (const view of views) {
       const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
@@ -150,6 +150,10 @@ function selectView(view) {
   const panel = document.querySelector('#screen');
   panel.setAttribute('aria-labelledby','tab-' + view);
   panel.dataset.view = view;
+  const activeTab = tabs.find(tab => tab.dataset.view === view);
+  if (activeTab && tabTrack.scrollWidth > tabTrack.clientWidth + 1) {
+    activeTab.scrollIntoView({behavior: reducePreviewMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest'});
+  }
   updateViewText();
   renderDemo();
   stabilizeStage();
@@ -176,7 +180,7 @@ tabs.forEach((tab,index) => {
 });
 // 使用固定演示数据；仅切换模型和请求选区，不模拟后台筛选。
 document.addEventListener('click',event => {
-  const target = event.target.closest('[data-model],[data-record],[data-token-series],[data-quota-window],[data-req-mode],[data-session],[data-log-section]');
+  const target = event.target.closest('[data-model],[data-record],[data-token-series],[data-quota-window],[data-req-mode],[data-session],[data-log-section],[data-ranking-board],[data-ranking-granularity],[data-ranking-model],[data-ranking-metric]');
   if (!target) return;
   const scope = target.closest('#preview-accent') ? '#preview-accent' : '#preview-main';
   let attribute;
@@ -190,6 +194,10 @@ document.addEventListener('click',event => {
   else if (target.dataset.reqMode !== undefined) { selection.reqMode = target.dataset.reqMode; attribute = 'data-req-mode'; }
   else if (target.dataset.session !== undefined) { selection.session = Number(target.dataset.session); attribute = 'data-session'; }
   else if (target.dataset.logSection !== undefined) { selection.logSection = target.dataset.logSection; attribute = 'data-log-section'; }
+  else if (target.dataset.rankingBoard !== undefined) { selection.rankingBoard = target.dataset.rankingBoard; attribute = 'data-ranking-board'; }
+  else if (target.dataset.rankingGranularity !== undefined) { selection.rankingGranularity = target.dataset.rankingGranularity; attribute = 'data-ranking-granularity'; }
+  else if (target.dataset.rankingModel !== undefined) { selection.rankingModel = Number(target.dataset.rankingModel); attribute = 'data-ranking-model'; }
+  else if (target.dataset.rankingMetric !== undefined) { selection.rankingMetric = target.dataset.rankingMetric; attribute = 'data-ranking-metric'; }
   else { selection.record = Number(target.dataset.record); attribute = 'data-record'; }
   const value = target.getAttribute(attribute);
   renderDemo();
