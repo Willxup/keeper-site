@@ -44,8 +44,8 @@ function renderDemo() {
   document.querySelector('#preview-accent').hidden = !cards.accent;
   document.querySelector('#preview-third').innerHTML = cards.third || '';
   document.querySelector('#preview-third').hidden = !cards.third;
-  document.querySelector('#detail-diagnostics').innerHTML = renderDetail('realtime',period,language);
-  document.querySelector('#detail-quota').innerHTML = renderDetail('quota-history',period,language);
+  document.querySelector('#detail-diagnostics').innerHTML = renderDetail('diagnostics',period,language);
+  document.querySelector('#detail-quota').innerHTML = renderDetail('quota-roi',period,language);
 }
 function updateViewText() {
   const text = copy[language];

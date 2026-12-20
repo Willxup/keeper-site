@@ -165,5 +165,33 @@
         {"name":"Qwen 3.5 Coder","provider":"qwen","color":"#f35a7c","share":7.5,"sparkline":[8.24,8.24,7.85,8.97,8.23,9.79,8.06,10.65,9.89,8.08],"metrics":{"usage":88.0,"cost":30800,"cache":87.6,"requests":16.4,"okRate":99.58,"ttftMs":320,"latencyS":3.18},"deltas":{"usage":"+15.1%","cost":"+12.4%","cache":"+1.2 pp","requests":"+13.9%","okRate":"+0.06 pp","ttftMs":"-18ms","latencyS":"-0.15s"},"tokenMix":{"cacheRead":77.6,"input":8.6,"cacheWrite":2.4,"output":8.6,"reasoning":2.8}}
       ]
     }
+  },
+  "editorial": {
+    "tokenShare": {
+      "totalTokens":24600000,"totalCost":32.85,
+      "flows":[
+        {"name":"Claude Opus 5.5","provider":"claude","share":41.5,"tokens":10209000,"input":9620000,"cacheRead":9140000,"cacheRate":95.0,"cost":18.42},
+        {"name":"GPT 6 Astra","provider":"openai","share":31.2,"tokens":7675200,"input":7280000,"cacheRead":6840000,"cacheRate":94.0,"cost":8.44},
+        {"name":"Gemini 4 Carbon","provider":"gemini","share":18.8,"tokens":4624800,"input":4340000,"cacheRead":3960000,"cacheRate":91.2,"cost":5.15},
+        {"name":"DeepSeek V4","provider":"deepseek","share":8.5,"tokens":2091000,"input":1920000,"cacheRead":1705000,"cacheRate":88.8,"cost":0.84}
+      ]
+    },
+    "tokenComposition": {
+      "totalTokens":24600000,"cacheShare":88.0,"reasoningTokens":432000,"tokenRequests":3180,
+      "segments":[
+        {"key":"tokenCacheRead","tone":"cacheRead","tokens":21645000,"share":88.0},
+        {"key":"tokenUncached","tone":"input","tokens":816000,"share":3.3},
+        {"key":"tokenCacheWrite","tone":"cacheWrite","tokens":699000,"share":2.8},
+        {"key":"tokenOutput","tone":"output","tokens":1440000,"share":5.9}
+      ]
+    },
+    "subscriptionRoi": {
+      "summary":{"monthlySpend":319.99,"fullQuotaValue":1781.00,"actualValue":1216.80,"blendedReturn":3.8},
+      "accounts":[
+        {"name":"Codex","provider":"codex","plan":"Pro 20x","planTone":"enterprise","monthlySpend":200,"costPerPoint":2.40,"week100":240,"fullMonthlyValue":1040.00,"avgWeeklyUsage":78,"actualMonthlyValue":811.20,"returnMultiple":4.1},
+        {"name":"Claude","provider":"claude","plan":"Max 5x","planTone":"gold","monthlySpend":100,"costPerPoint":1.50,"week100":150,"fullMonthlyValue":650.00,"avgWeeklyUsage":54,"actualMonthlyValue":351.00,"returnMultiple":3.5},
+        {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","monthlySpend":19.99,"costPerPoint":0.21,"week100":21,"fullMonthlyValue":91.00,"avgWeeklyUsage":60,"actualMonthlyValue":54.60,"returnMultiple":2.7}
+      ]
+    }
   }
 }

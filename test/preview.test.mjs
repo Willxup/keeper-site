@@ -209,6 +209,21 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(rankWeekly.accent, /token-mix-bar/);
     const mixSum = Object.values(demo.ranking.insights.models[0].tokenMix).reduce((a,b) => a+b, 0);
     assert.ok(Math.abs(mixSum - 100) < 0.01);
+    const edDiag = renderDetail('diagnostics','day',language);
+    assert.match(edDiag, /data-ribbon-flow="0"/);
+    assert.match(edDiag, /data-ribbon-flow="3"/);
+    assert.match(edDiag, /DeepSeek V4/);
+    assert.match(edDiag, /88\.0%/);
+    assert.match(edDiag, /data-comp-seg="cacheRead"/);
+    assert.ok(Math.abs(demo.editorial.tokenShare.flows.reduce((s,f) => s + f.share, 0) - 100) < 0.01);
+    assert.ok(Math.abs(demo.editorial.tokenComposition.segments.reduce((s,sg) => s + sg.share, 0) - 100) < 0.01);
+    const edQuota = renderDetail('quota-roi','day',language);
+    assert.match(edQuota, /\$319\.99/);
+    assert.match(edQuota, /\$1,781/);
+    assert.match(edQuota, /\$1,216\.80/);
+    assert.match(edQuota, /3\.8x/);
+    assert.match(edQuota, /×4\.1/);
+    assert.match(edQuota, /data-quota-series="remaining" data-start="100" data-end="41"/);
   }
 });
 test('time ranges and record/model selection change the rendered data', () => {

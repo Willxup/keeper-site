@@ -40,8 +40,8 @@ html = html.replace(/<img src="asset:logo" width="(\d+)" height="(\d+)" alt="KEE
 const initial = renderPreview();
 html = html.replace('<!-- PREVIEW_MAIN -->', () => initial.main)
   .replace('<!-- PREVIEW_ACCENT -->', () => initial.accent)
-  .replace('<!-- DETAIL_DIAGNOSTICS -->', () => renderDetail('realtime'))
-  .replace('<!-- DETAIL_QUOTA -->', () => renderDetail('quota-history'));
+  .replace('<!-- DETAIL_DIAGNOSTICS -->', () => renderDetail('diagnostics'))
+  .replace('<!-- DETAIL_QUOTA -->', () => renderDetail('quota-roi'));
 const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
 html = html.replace(/(data-t="([^"]+)"[^>]*>)([^<]*)(<\/)/g, (full, open, key, _old, close) => Object.hasOwn(copy.en, key) ? `${open}${escapeHtml(copy.en[key])}${close}` : full);
 for (const [id, value] of Object.entries({ 'view-title': copy.en['view-overview'] })) html = html.replace(new RegExp(`(id="${id}">)(</)`), (_, open, close) => `${open}${escapeHtml(value)}${close}`);

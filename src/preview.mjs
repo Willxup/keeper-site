@@ -473,7 +473,95 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   }
   return {main, accent};
 }
+const RIBBON_PALETTE = [
+  { base: '#3b82f6', light: '#60a5fa', ink: '#235ee7' },
+  { base: '#0d9488', light: '#2dd4bf', ink: '#0f766e' },
+  { base: '#8b5cf6', light: '#a78bfa', ink: '#7c3aed' },
+  { base: '#f59e0b', light: '#fbbf24', ink: '#a84d08' }
+];
+const COMP_GRADIENTS = {
+  cacheRead: ['#5eead4', '#0d9488'],
+  input: ['#93c5fd', '#3b82f6'],
+  cacheWrite: ['#fcd34d', '#f59e0b'],
+  output: ['#a5b4fc', '#6366f1']
+};
+function tokenShareRibbons(t, scope = 'ed-ts') {
+  const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
+  const ts = demo.editorial.tokenShare;
+  const flows = ts.flows;
+  const h = 152, w = 112, leftGap = 3, availH = h - 8 - leftGap * (flows.length - 1);
+  let yCursor = 4;
+  const rowH = h / flows.length;
+  const defs = flows.map((_, i) => {
+    const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
+    return `<linearGradient id="rib-${safeId}-${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${pal.base}" stop-opacity=".40"/><stop offset="100%" stop-color="${pal.light}" stop-opacity=".22"/></linearGradient>`;
+  }).join('');
+  const paths = flows.map((flow, i) => {
+    const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
+    const segH = Math.max(8, availH * flow.share / 100);
+    const ly0 = yCursor, ly1 = yCursor + segH;
+    yCursor = ly1 + leftGap;
+    const rCenter = rowH * (i + 0.5);
+    const rHalf = Math.min(13, Math.max(5.5, segH * 0.42));
+    const ry0 = rCenter - rHalf, ry1 = rCenter + rHalf;
+    const cx1 = 44, cx2 = 72;
+    const d = `M10 ${ly0.toFixed(1)} C${cx1} ${ly0.toFixed(1)} ${cx2} ${ry0.toFixed(1)} ${w - 4} ${ry0.toFixed(1)} L${w - 4} ${ry1.toFixed(1)} C${cx2} ${ry1.toFixed(1)} ${cx1} ${ly1.toFixed(1)} 10 ${ly1.toFixed(1)} Z`;
+    const tip = `${escape(flow.name)} · ${flow.share.toFixed(1)}% · ${compact(flow.tokens)} Tokens · ${t.editorialCacheRate} ${flow.cacheRate.toFixed(1)}% · $${flow.cost.toFixed(2)}`;
+    return `<rect x="1" y="${ly0.toFixed(1)}" width="8" height="${segH.toFixed(1)}" rx="3" fill="${pal.base}"/><path data-ribbon-flow="${i}" d="${d}" fill="url(#rib-${safeId}-${i})"><title>${tip}</title></path><rect x="${w - 4}" y="${ry0.toFixed(1)}" width="3" height="${(ry1 - ry0).toFixed(1)}" rx="1.5" fill="${pal.light}"/>`;
+  }).join('');
+  const rows = flows.map((flow, i) => {
+    const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
+    return `<div class="ribbon-row" style="--rib-ink:${pal.ink};--rib-dot:${pal.base}"><div class="ribbon-row-left">${providerBrandIcon(flow.provider, flow.name, `${scope}-rf-${i}`)}<div class="ribbon-row-info"><strong>${flow.name}</strong><span>${compact(flow.tokens)} · ${t.editorialCacheRate} ${flow.cacheRate.toFixed(1)}%</span></div></div><div class="ribbon-row-right"><strong class="ribbon-share">${flow.share.toFixed(1)}%</strong><span>$${flow.cost.toFixed(2)}</span></div></div>`;
+  }).join('');
+  return header(t.editorialTokenShare, [{text: t.editorialWindow30m, tone: 'blue'}, {text: `${compact(ts.totalTokens)} · $${ts.totalCost.toFixed(2)}`}]) + `<div class="ribbon-stage">${svg(`<defs>${defs}</defs>${paths}`, t.editorialTokenShare, `0 0 ${w} ${h}`).replace('<svg ', '<svg class="ribbon-svg" preserveAspectRatio="none" ')}<div class="ribbon-rows">${rows}</div></div>`;
+}
+function tokenCompositionRing(t, number, scope = 'ed-comp') {
+  const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
+  const comp = demo.editorial.tokenComposition;
+  const defs = comp.segments.map((seg, i) => {
+    const [light, base] = COMP_GRADIENTS[seg.tone];
+    return `<linearGradient id="cg-${safeId}-${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${light}"/><stop offset="100%" stop-color="${base}"/></linearGradient>`;
+  }).join('');
+  let offset = 0;
+  const arcs = comp.segments.map((seg, i) => {
+    const len = Math.max(1.2, seg.share - 1.4);
+    const html = `<circle data-comp-seg="${seg.tone}" cx="70" cy="70" r="49" fill="none" stroke="url(#cg-${safeId}-${i})" stroke-width="15" stroke-linecap="round" pathLength="100" stroke-dasharray="${len.toFixed(2)} ${(100 - len).toFixed(2)}" stroke-dashoffset="${(-offset - 0.7).toFixed(2)}" transform="rotate(-90 70 70)"><title>${escape(t[seg.key])} · ${seg.share.toFixed(1)}% · ${compact(seg.tokens)} Tokens</title></circle>`;
+    offset += seg.share;
+    return html;
+  }).join('');
+  const ring = svg(`<defs>${defs}</defs><circle cx="70" cy="70" r="49" fill="none" stroke="var(--soft)" stroke-width="15"/>${arcs}<text x="70" y="68" text-anchor="middle" class="comp-center-val">${comp.cacheShare.toFixed(1)}%</text><text x="70" y="83" text-anchor="middle" class="plot-label">${t.editorialCacheShare}</text>`, t.editorialComposition, '0 0 140 140');
+  const rows = comp.segments.map(seg => {
+    const [light, base] = COMP_GRADIENTS[seg.tone];
+    return `<div class="comp-row"><div class="comp-row-top"><span><i style="background:${base}"></i>${t[seg.key]}</span><strong>${seg.share.toFixed(1)}% <small>${compact(seg.tokens)}</small></strong></div><div class="comp-track" aria-hidden="true"><i style="width:${Math.max(3, seg.share)}%;background:linear-gradient(90deg,${base},${light})"></i></div></div>`;
+  }).join('');
+  return header(t.editorialComposition, [{text: `${number(comp.tokenRequests)} ${t.requests}`, tone: 'teal'}]) + `<div class="comp-layout">${ring}<div class="comp-list">${rows}</div></div>`;
+}
+function subscriptionRoiCard(t, scope = 'ed-roi') {
+  const roi = demo.editorial.subscriptionRoi;
+  const s = roi.summary;
+  const summary = `<dl class="roi-summary"><div><dt>${t.editorialMonthlySpend}</dt><dd>$${s.monthlySpend.toFixed(2)}</dd></div><div><dt>${t.editorialFullValue}</dt><dd class="roi-full">$${s.fullQuotaValue.toLocaleString('en-US', {maximumFractionDigits: 0})}</dd></div><div><dt>${t.editorialActualValue}</dt><dd>$${s.actualValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</dd></div><div><dt>${t.editorialBlendedReturn}</dt><dd class="roi-return">${s.blendedReturn.toFixed(1)}x</dd></div></dl>`;
+  const rows = roi.accounts.map((acc, i) => {
+    const barColor = acc.avgWeeklyUsage >= 70 ? '#10b981' : acc.avgWeeklyUsage >= 35 ? '#3b82f6' : '#94a3b8';
+    const tier = acc.returnMultiple >= 10 ? 'high' : acc.returnMultiple >= 1 ? 'mid' : 'low';
+    return `<div class="roi-row"><div class="roi-account">${providerBrandIcon(acc.provider, acc.name, `${scope}-ra-${i}`)}<div class="roi-account-meta"><div><strong>${acc.name}</strong><span class="plan-badge" data-tone="${acc.planTone}">${acc.plan}</span></div><span>$${acc.monthlySpend}${t.editorialPerMonth}</span></div></div><div class="roi-usage" title="${escape(t.editorialAvgUsage)} ${acc.avgWeeklyUsage}%"><span class="roi-usage-bar" aria-hidden="true"><i style="width:${acc.avgWeeklyUsage}%;background:${barColor}"></i></span><span>${acc.avgWeeklyUsage}%</span></div><div class="roi-val"><strong>$${acc.actualMonthlyValue.toFixed(0)}</strong><span>${t.editorialActualShort}</span></div><span class="roi-pill" data-tier="${tier}">×${acc.returnMultiple.toFixed(1)}</span></div>`;
+  }).join('');
+  return header(t.editorialRoiTitle, [{text: t.editorialRoiSubtitle, tone: 'teal'}]) + summary + `<div class="roi-list">${rows}</div>`;
+}
 export function renderDetail(view, period = 'day', language = 'en') {
+  const t = previewCopy[language] || previewCopy.en;
+  const number = value => new Intl.NumberFormat(language === 'zh-cn' ? 'zh-CN' : language === 'zh-tw' ? 'zh-TW' : 'en-US').format(value);
+  if (view === 'diagnostics') {
+    return `<div class="detail-main">${tokenShareRibbons(t, 'detail-ts')}</div><div class="detail-accent">${tokenCompositionRing(t, number, 'detail-comp')}</div>`;
+  }
+  if (view === 'quota-roi') {
+    const qData = demo.quotaHistory?.fiveHour || demo.day;
+    const pts = quotaEfficiencyPoints(qData);
+    const medianTokens = compact(Math.round(median(pts.map(p => p.tokens))));
+    const medianCost = median(pts.map(p => p.cost)).toFixed(2);
+    const endRem = qData.quotaObservations.at(-1);
+    const efficiency = header(t.quotaTrend, [{text: `Codex · ${t.window5h}`, tone: 'blue'}, {text: `${medianTokens} · $${medianCost} / 1%`}]) + `<div class="demo-plot quota-plot">${quotaCombo(qData, t, 'detail-roi-qh')}</div>` + quotaLegend(t);
+    return `<div class="detail-main">${subscriptionRoiCard(t, 'detail-roi')}</div><div class="detail-accent">${efficiency}</div>`;
+  }
   const cards = renderPreview(view,period,language,{scope:'detail-'+view});
   return `<div class="detail-main">${cards.main}</div><div class="detail-accent">${cards.accent}</div>`;
 }
