@@ -33,7 +33,8 @@ for (const engine of ['chromium', 'webkit']) {
         hmSized: Boolean(r0 && r0.width > 0 && Math.abs(r0.width - r0.height) < 0.2),
         hmRx: hmRects[0] ? getComputedStyle(hmRects[0]).rx : '',
         hmColors: new Set(hmRects.map(r => getComputedStyle(r).fill)).size,
-        noRedundantBlur: (accentStyle.backdropFilter || accentStyle.webkitBackdropFilter || 'none') === 'none'
+        noRedundantBlur: (accentStyle.backdropFilter || accentStyle.webkitBackdropFilter || 'none') === 'none',
+        background: accentStyle.backgroundColor
       };
     });
     assert.equal(overviewCheck.hmCount, 364, `${engine}: heatmap renders 364 cells`);
@@ -41,6 +42,7 @@ for (const engine of ['chromium', 'webkit']) {
     assert.equal(overviewCheck.hmRx, '1.8px', `${engine}: CSS-styled heatmap rects preserve rounded corners`);
     assert.equal(overviewCheck.hmColors, 6, `${engine}: CSS-styled heatmap preserves all 6 intensity levels`);
     assert.equal(overviewCheck.noRedundantBlur, true, `${engine}: opaque desktop overview accent card drops redundant backdrop-filter`);
+    assert.equal(overviewCheck.background, 'rgb(255, 255, 255)', `${engine}: unblurred overview foreground card is fully opaque`);
     const overviewTruncated = await page.locator('#preview-main .token-series-name').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
     assert.equal(overviewTruncated, false, `${engine}: overview model names fit without truncation`);
 
@@ -191,11 +193,17 @@ for (const engine of ['chromium', 'webkit']) {
       return {
         main: Number(mainStyle.zIndex),
         accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex),
-        mainBlur: mainStyle.backdropFilter || mainStyle.webkitBackdropFilter || 'none'
+        mainBlur: mainStyle.backdropFilter || mainStyle.webkitBackdropFilter || 'none',
+        mainBackground: mainStyle.backgroundColor
       };
     });
     assert.ok(defaultZ.main > defaultZ.accent, `${engine}: Codex defaults to foreground`);
     assert.equal(defaultZ.mainBlur, 'none', `${engine}: opaque desktop foreground credential card drops redundant backdrop-filter`);
+    assert.equal(defaultZ.mainBackground, 'rgb(255, 255, 255)', `${engine}: unblurred Codex card never shows rear card text through it`);
+    await page.locator('#theme-toggle').click();
+    assert.equal(await page.locator('#preview-main').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(38, 35, 32)', `${engine}: dark Codex card is fully opaque`);
+    await page.locator('#theme-toggle').click();
+    await page.mouse.move(10, 10);
     const credLayout = await page.evaluate(() => {
       const comp = document.querySelector('.composition').getBoundingClientRect();
       const main = document.querySelector('#preview-main').getBoundingClientRect();
