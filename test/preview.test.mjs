@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import demo from '../src/demo.json' with { type: 'json' };
 import copy from '../src/preview-copy.json' with { type: 'json' };
 import { renderPreview, renderOverview, renderDetail, buildTokenSeries, quotaEfficiencyPoints } from '../src/preview.mjs';
+import { providerBrandIcon, clientIcon, rankingClientMark, uiIcon } from '../src/icons.mjs';
+test('icons render self-contained SVGs for all Keeper providers, clients, and ranking marks', () => {
+  for (const provider of ['codex','claude','antigravity','gemini','openai','deepseek','qwen','kimi','xai','zai','minimax']) {
+    const svg = providerBrandIcon(provider, provider, `t-${provider}`);
+    assert.match(svg, new RegExp(`data-provider="${provider}"`));
+    assert.match(svg, /<svg viewBox="0 0 24 24"/);
+    assert.doesNotMatch(svg, /<img|http|undefined/);
+  }
+  assert.match(clientIcon('claude-code', 'Claude Code', '1'), /data-provider="claude"/);
+  assert.match(clientIcon('codex-cli', 'Codex CLI', '2'), /data-provider="codex"/);
+  assert.match(clientIcon('opencode', 'OpenCode', '3'), /data-provider="opencode"/);
+  assert.match(clientIcon('t3-code', 'T3 Code', '4'), /data-provider="t3-code"/);
+  assert.match(rankingClientMark('keeper'), /data-client="keeper"/);
+  assert.match(rankingClientMark('oh-my-cpa'), /data-client="oh-my-cpa"/);
+  for (const name of ['cache','alert','stream','subagent','chevron','edit','reset','refresh','clock','log','back','sun','moon']) {
+    assert.match(uiIcon(name), /<svg class="ui-micro-icon"/);
+  }
+});
 test('Token Trends preserves model totals and supports independently hidden series', () => {
   for (const period of ['day','week']) for (const language of ['en','zh-cn','zh-tw']) {
     const data = demo[period], series = buildTokenSeries(data);
