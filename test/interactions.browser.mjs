@@ -52,9 +52,12 @@ for (const engine of ['chromium', 'webkit']) {
     const speedCheck = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('#preview-accent .speed-row')];
       const scaleBox = document.querySelector('#preview-accent .speed-scale > div').getBoundingClientRect();
+      const midTick = document.querySelector('#preview-accent .speed-scale > div span:nth-child(2)').getBoundingClientRect();
+      const midTickCenter = midTick.left + midTick.width / 2;
       return rows.map(row => {
         const name = row.querySelector('.speed-model > span:last-child');
         const track = row.querySelector('.speed-track').getBoundingClientRect();
+        const trackMid = track.left + track.width / 2;
         const bar = row.querySelector('.speed-track > i').getBoundingClientRect();
         const earlier = row.querySelector('.speed-node.earlier').getBoundingClientRect();
         const recent = row.querySelector('.speed-node.recent').getBoundingClientRect();
@@ -63,7 +66,8 @@ for (const engine of ['chromium', 'webkit']) {
           truncated: name.scrollWidth > name.clientWidth + 1,
           hasBarAndDumbbell: bar.width > 10 && earlier.width > 4 && recent.width > 4,
           aligned: Math.abs(bar.right - recentCenter) <= 1,
-          scaleAligned: Math.abs(track.left - (scaleBox.left + 6)) <= 1.5 && Math.abs(track.right - (scaleBox.right - 6)) <= 1.5
+          scaleAligned: Math.abs(track.left - (scaleBox.left + 6)) <= 1.5 && Math.abs(track.right - (scaleBox.right - 6)) <= 1.5,
+          midTickCentered: Math.abs(midTickCenter - trackMid) <= 1.5
         };
       });
     });
@@ -72,10 +76,14 @@ for (const engine of ['chromium', 'webkit']) {
     assert.ok(speedCheck.every(r => r.hasBarAndDumbbell), `${engine}: Model Speed renders both fill bar and dumbbell`);
     assert.ok(speedCheck.every(r => r.aligned), `${engine}: Model Speed bar end aligns 1:1 with Recent dumbbell dot`);
     assert.ok(speedCheck.every(r => r.scaleAligned), `${engine}: Model Speed scale aligns with visual tracks`);
+    assert.ok(speedCheck.every(r => r.midTickCentered), `${engine}: Model Speed 30 midpoint tick centers at 50% of track`);
     const firstCircle = page.locator('#preview-main .scatter-plot circle').first();
     await firstCircle.scrollIntoViewIfNeeded();
     const circleBox = await firstCircle.boundingBox();
     await page.mouse.move(circleBox.x + circleBox.width / 2, circleBox.y + circleBox.height / 2);
+    const hoveredDot = await firstCircle.evaluate(el => ({r: parseFloat(getComputedStyle(el).r), stroke: getComputedStyle(el).stroke}));
+    assert.ok(Math.abs(hoveredDot.r - 4.8) <= 0.1, `${engine}: scatter dot enlarges to 4.8px on hover (got ${hoveredDot.r}px)`);
+    assert.equal(hoveredDot.stroke, 'none', `${engine}: scatter dot stays borderless on hover`);
     const tipVisible = await page.locator('.chart-tooltip').isVisible();
     assert.equal(tipVisible, true, `${engine}: scatter hover displays chart tooltip`);
     const tipBounds = await page.locator('.chart-tooltip').boundingBox();
