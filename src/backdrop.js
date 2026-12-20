@@ -84,10 +84,10 @@ const fragmentSource = `
   }
 `;
 
-function createRenderer(canvas                   ) {
+function createRenderer(canvas) {
   const gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: false, powerPreference: 'low-power' });
   if (!gl) return null;
-  const shaders                = [];
+  const shaders = [];
   const program = gl.createProgram();
   const buffer = gl.createBuffer();
   const dispose = () => {
@@ -97,7 +97,7 @@ function createRenderer(canvas                   ) {
   };
   try {
     if (!program || !buffer) throw new Error('Background resources unavailable');
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]         ) {
+    for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
       const shader = gl.createShader(type);
       if (!shader) throw new Error('Background shader unavailable');
       shaders.push(shader);
@@ -116,9 +116,9 @@ function createRenderer(canvas                   ) {
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     const uniforms = Object.fromEntries(['time', 'aspect', 'dark', 'pointer'].map(name => [name, gl.getUniformLocation(program, name)]));
     return {
-      render(seconds        , width        , height        , pointer                   ) {
-        // 柔和光带不需要按屏幕 DPR 放大；限制像素数和帧率，兼顾手机功耗。
-        const scale = Math.min(1, 1280 / width, 900 / height);
+      render(seconds, width, height, pointer, isDark) {
+        // 柔和光带通过双线性放大即可保持平滑过渡，限制离屏缓冲分辨率以降低片元填充开销。
+        const scale = Math.min(1, 480 / width, 300 / height);
         const bufferWidth = Math.max(1, Math.round(width * scale));
         const bufferHeight = Math.max(1, Math.round(height * scale));
         if (canvas.width !== bufferWidth || canvas.height !== bufferHeight) {
@@ -128,7 +128,7 @@ function createRenderer(canvas                   ) {
         }
         gl.uniform1f(uniforms.time, seconds);
         gl.uniform1f(uniforms.aspect, width / height);
-        gl.uniform1f(uniforms.dark, document.documentElement.dataset.theme === 'dark' ? 1 : 0);
+        gl.uniform1f(uniforms.dark, isDark ? 1 : 0);
         gl.uniform2f(uniforms.pointer, pointer[0], pointer[1]);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       },
@@ -140,20 +140,44 @@ function createRenderer(canvas                   ) {
   }
 }
 
-export function mountLoginBackdrop(host                , canvas                   ) {
-  let renderer                                    = null;
+const IDLE_TIMEOUT_MS = 25000;
+const IDLE_EVENTS = ['pointerdown', 'wheel', 'scroll', 'keydown', 'touchstart'];
+
+export function mountLoginBackdrop(host, canvas) {
+  let renderer = null;
   try { renderer = createRenderer(canvas); } catch { /* WebGL 被禁用时继续使用 CSS 背景。 */ }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
+  let idleTimer = 0;
+  let idle = false;
   let previousTime = 0;
   let seconds = 1.6;
   let width = Math.max(host.clientWidth, 1);
   let height = Math.max(host.clientHeight, 1);
+  let viewportWidth = Math.max(window.innerWidth, 1);
+  let viewportHeight = Math.max(window.innerHeight, 1);
+  let isDark = document.documentElement.dataset.theme === 'dark';
   const pointer = [0, 0];
   const targetPointer = [0, 0];
-  const render = () => renderer?.render(seconds, width, height, pointer);
-  const animate = (now        ) => {
-    if (now - previousTime >= 1000 / 30) {
+  const render = () => renderer?.render(seconds, width, height, pointer, isDark);
+  const clearIdleTimer = () => {
+    if (!idleTimer) return;
+    clearTimeout(idleTimer);
+    idleTimer = 0;
+  };
+  const armIdleTimer = () => {
+    clearIdleTimer();
+    if (!renderer || document.hidden || reducedMotion.matches) return;
+    idleTimer = setTimeout(() => {
+      idleTimer = 0;
+      idle = true;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previousTime = 0;
+    }, IDLE_TIMEOUT_MS);
+  };
+  const animate = (now) => {
+    if (now - previousTime >= 32) {
       seconds += previousTime ? Math.min((now - previousTime) / 1000, 0.1) : 0;
       previousTime = now;
       pointer[0] += (targetPointer[0] - pointer[0]) * 0.07;
@@ -164,26 +188,55 @@ export function mountLoginBackdrop(host                , canvas                 
   };
   const syncAnimation = () => {
     cancelAnimationFrame(frame);
+    frame = 0;
+    clearIdleTimer();
     host.dataset.paused = String(document.hidden);
     previousTime = 0;
     if (!renderer || document.hidden) return;
+    idle = false;
     render();
-    if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
+    if (!reducedMotion.matches) {
+      frame = requestAnimationFrame(animate);
+      armIdleTimer();
+    }
+  };
+  const onActivity = () => {
+    if (!renderer || document.hidden || reducedMotion.matches) return;
+    if (idle) {
+      idle = false;
+      previousTime = 0;
+      if (!frame) frame = requestAnimationFrame(animate);
+    }
+    armIdleTimer();
   };
   const resize = () => {
-    width = Math.max(host.clientWidth, 1);
-    height = Math.max(host.clientHeight, 1);
+    const nextWidth = Math.max(host.clientWidth, 1);
+    const nextHeight = Math.max(host.clientHeight, 1);
+    viewportWidth = Math.max(window.innerWidth, 1);
+    viewportHeight = Math.max(window.innerHeight, 1);
+    if (nextWidth === width && nextHeight === height) return;
+    width = nextWidth;
+    height = nextHeight;
     render();
   };
-  const onPointerMove = (event              ) => {
+  const onThemeChange = () => {
+    const nextDark = document.documentElement.dataset.theme === 'dark';
+    if (nextDark === isDark) return;
+    isDark = nextDark;
+    if (!document.hidden) render();
+  };
+  const onPointerMove = (event) => {
     if (reducedMotion.matches) return;
-    targetPointer[0] = event.clientX / window.innerWidth * 2 - 1;
-    targetPointer[1] = 1 - event.clientY / window.innerHeight * 2;
+    targetPointer[0] = event.clientX / viewportWidth * 2 - 1;
+    targetPointer[1] = 1 - event.clientY / viewportHeight * 2;
+    onActivity();
   };
   // GPU 上下文丢失时立即恢复 CSS 动画；恢复后重建资源，不干扰登录表单。
-  const onContextLost = (event       ) => {
+  const onContextLost = (event) => {
     event.preventDefault();
     cancelAnimationFrame(frame);
+    frame = 0;
+    clearIdleTimer();
     renderer?.dispose();
     renderer = null;
     delete host.dataset.renderer;
@@ -194,7 +247,7 @@ export function mountLoginBackdrop(host                , canvas                 
     syncAnimation();
   };
   const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
-  const themeObserver = new MutationObserver(render);
+  const themeObserver = new MutationObserver(onThemeChange);
   resizeObserver?.observe(host);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   canvas.addEventListener('webglcontextlost', onContextLost);
@@ -202,16 +255,20 @@ export function mountLoginBackdrop(host                , canvas                 
   document.addEventListener('visibilitychange', syncAnimation);
   reducedMotion.addEventListener('change', syncAnimation);
   window.addEventListener('pointermove', onPointerMove, { passive: true });
+  for (const type of IDLE_EVENTS) window.addEventListener(type, onActivity, { passive: true });
   if (renderer) host.dataset.renderer = 'webgl';
   syncAnimation();
 
   return () => {
     cancelAnimationFrame(frame);
+    frame = 0;
+    clearIdleTimer();
     resizeObserver?.disconnect();
     themeObserver.disconnect();
     document.removeEventListener('visibilitychange', syncAnimation);
     reducedMotion.removeEventListener('change', syncAnimation);
     window.removeEventListener('pointermove', onPointerMove);
+    for (const type of IDLE_EVENTS) window.removeEventListener(type, onActivity);
     canvas.removeEventListener('webglcontextlost', onContextLost);
     canvas.removeEventListener('webglcontextrestored', onContextRestored);
     renderer?.dispose();
