@@ -25,6 +25,10 @@ test('build publishes only the self-contained HTML into dist', async () => {
   assert.match(html, /Per-Key Read-Only/);
   assert.match(html, /4 Scoped Views/);
   assert.match(html, /https:\/\/willxup\.github\.io\/cpa-usage-keeper\//);
+  assert.match(html, /id="demo-popover"/);
+  assert.match(html, /id="demo-copy"/);
+  assert.match(html, /keeper-demo/);
+  assert.doesNotMatch(html, /Max 5x/);
   assert.match(html, /https:\/\/github\.com\/Willxup\/cpa-plugin-usage-keeper/);
   assert.match(html, /id="theme-toggle"/);
   assert.match(html, /id="tab-ranking"/);
