@@ -189,6 +189,22 @@ for (const engine of ['chromium', 'webkit']) {
       assert.equal(idxContrast.op, 1);
       const ratio = (Math.max(luminance(idxContrast.fg), luminance(idxContrast.bg)) + 0.05) / (Math.min(luminance(idxContrast.fg), luminance(idxContrast.bg)) + 0.05);
       assert.ok(ratio >= 4.5, `${engine} (${dark ? 'dark' : 'light'}): principle-index meets WCAG AA contrast (${ratio.toFixed(2)})`);
+      if (dark) {
+        const ribbonContrasts = await page.locator('#detail-diagnostics .ribbon-share').evaluateAll(nodes => nodes.map(el => {
+          const toRgb = css => {
+            const c = document.createElement('canvas'); c.width = c.height = 1;
+            const ctx = c.getContext('2d'); ctx.fillStyle = '#1d1b18';
+            ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1);
+            return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+          };
+          return {fg: toRgb(getComputedStyle(el).color), bg: toRgb(getComputedStyle(el.closest('.ribbon-row')).backgroundColor)};
+        }));
+        assert.equal(ribbonContrasts.length, 4);
+        for (const {fg, bg} of ribbonContrasts) {
+          const r = (Math.max(luminance(fg), luminance(bg)) + 0.05) / (Math.min(luminance(fg), luminance(bg)) + 0.05);
+          assert.ok(r >= 4.5, `${engine} (dark): ribbon-share meets WCAG AA contrast (${r.toFixed(2)})`);
+        }
+      }
     }
     await page.locator('#theme-toggle').click();
 

@@ -394,7 +394,7 @@ function tokenActivity(data,t) {
   values[values.length-1] += total-sum(values);
   const positive = values.filter(value => value > 0).sort((a,b) => a-b);
   const low = positive[Math.ceil(positive.length*.05)-1], high = positive[Math.ceil(positive.length*.95)-1];
-  const colors = ['#ebedf2','#dbeafe','#93c5fd','#60a5fa','#3b82f6','#1d4ed8'];
+  const colors = ['var(--heat-0,#ebedf2)','var(--heat-1,#dbeafe)','#93c5fd','#60a5fa','#3b82f6','#1d4ed8'];
   const cells = values.map((value,index) => {
     const level = value === 0 ? 0 : Math.min(5,Math.max(1,1+Math.floor((Math.log1p(Math.min(high,Math.max(low,value)))-Math.log1p(low))/(Math.log1p(high)-Math.log1p(low))*5)));
     return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}" width="9" height="9" rx="1.8" fill="${colors[level]}"><title>${index+1} · ${compact(value)} Tokens</title></rect>`;
@@ -511,7 +511,7 @@ function tokenShareRibbons(t, scope = 'ed-ts') {
   }).join('');
   const rows = flows.map((flow, i) => {
     const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
-    return `<div class="ribbon-row" style="--rib-ink:${pal.ink};--rib-dot:${pal.base}"><div class="ribbon-row-left">${providerBrandIcon(flow.provider, flow.name, `${scope}-rf-${i}`)}<div class="ribbon-row-info"><strong>${flow.name}</strong><span>${compact(flow.tokens)} · ${t.editorialCacheRate} ${flow.cacheRate.toFixed(1)}%</span></div></div><div class="ribbon-row-right"><strong class="ribbon-share">${flow.share.toFixed(1)}%</strong><span>$${flow.cost.toFixed(2)}</span></div></div>`;
+    return `<div class="ribbon-row" style="--rib-ink:${pal.ink};--rib-dark:${pal.light};--rib-dot:${pal.base}"><div class="ribbon-row-left">${providerBrandIcon(flow.provider, flow.name, `${scope}-rf-${i}`)}<div class="ribbon-row-info"><strong>${flow.name}</strong><span>${compact(flow.tokens)} · ${t.editorialCacheRate} ${flow.cacheRate.toFixed(1)}%</span></div></div><div class="ribbon-row-right"><strong class="ribbon-share">${flow.share.toFixed(1)}%</strong><span>$${flow.cost.toFixed(2)}</span></div></div>`;
   }).join('');
   return header(t.editorialTokenShare, [{text: t.editorialWindow30m, tone: 'blue'}, {text: `${compact(ts.totalTokens)} · $${ts.totalCost.toFixed(2)}`}]) + `<div class="ribbon-stage">${svg(`<defs>${defs}</defs>${paths}`, t.editorialTokenShare, `0 0 ${w} ${h}`).replace('<svg ', '<svg class="ribbon-svg" preserveAspectRatio="none" ')}<div class="ribbon-rows">${rows}</div></div>`;
 }

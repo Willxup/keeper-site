@@ -9,6 +9,8 @@ const tabs = [...document.querySelectorAll('[role="tab"]')];
 const languageTrigger = document.querySelector('#language');
 const languageMenu = document.querySelector('#language-menu');
 const languageOptions = [...languageMenu.querySelectorAll('[data-language]')];
+const themeToggle = document.querySelector('#theme-toggle');
+let theme = 'light';
 const stage = document.querySelector('#screen');
 const tabTrack = document.querySelector('.view-tabs');
 const tabIndicator = document.createElement('span');
@@ -23,6 +25,22 @@ let indicatorAnimation;
 let layoutFrame;
 let hideChartTooltip;
 
+function updateThemeButton() {
+  if (!themeToggle) return;
+  const text = copy[language] || copy.en;
+  const isDark = theme === 'dark';
+  themeToggle.setAttribute('aria-pressed', String(isDark));
+  themeToggle.setAttribute('aria-label', isDark ? text.themeToLight : text.themeToDark);
+}
+function setTheme(value, persist = false) {
+  theme = value === 'dark' ? 'dark' : 'light';
+  if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  updateThemeButton();
+  if (persist) {
+    try { localStorage.setItem('keeper-site-theme', theme); } catch { /* 受限上下文忽略持久化。 */ }
+  }
+}
 // 显式 URL、已选语言、浏览器偏好依次生效；书写体系优先于地区。
 function detectLanguage(languages) {
   for (const value of languages) {
@@ -66,6 +84,9 @@ function setLanguage(value) {
   document.querySelector('.view-tabs').setAttribute('aria-label',text.navProduct);
   document.querySelector('#product').setAttribute('aria-label',text.navProduct);
   document.querySelector('.hero-scroll').setAttribute('aria-label',text.navProduct);
+  document.querySelector('.demo-cta')?.setAttribute('title',text.liveDemoHint);
+  document.querySelector('#footer-author')?.setAttribute('aria-label',text.footerAuthorAria);
+  updateThemeButton();
   document.querySelectorAll('.guide-link').forEach(link => {
     const english = language === 'en';
     const documentUrl = 'https://github.com/Willxup/cpa-usage-keeper' + (english ? '' : '/blob/main/README.zh.md');
@@ -207,6 +228,11 @@ let saved;
 try { saved = localStorage.getItem('keeper-site-language'); } catch { /* 私密模式不依赖持久化。 */ }
 const rawExplicit = new URLSearchParams(location.search).get('lang')?.trim();
 const explicit = rawExplicit ? (Object.hasOwn(copy, rawExplicit.toLowerCase()) ? rawExplicit.toLowerCase() : /^(?:zh|en)(?:-|$)/i.test(rawExplicit) ? detectLanguage([rawExplicit]) : null) : null;
+let savedTheme;
+try { savedTheme = localStorage.getItem('keeper-site-theme'); } catch { /* 私密模式不依赖持久化。 */ }
+const rawTheme = new URLSearchParams(location.search).get('theme')?.trim().toLowerCase();
+setTheme(rawTheme === 'dark' || rawTheme === 'light' ? rawTheme : (savedTheme === 'dark' ? 'dark' : 'light'));
+themeToggle?.addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark', true));
 setLanguage(explicit || (Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en'])));
 function closeLanguageMenu(restoreFocus = false) {
   languageMenu.hidden = true;
@@ -241,7 +267,7 @@ languageMenu.addEventListener('keydown',event => {
   const next = event.key === 'ArrowDown' ? (index+1)%languageOptions.length : event.key === 'ArrowUp' ? (index+languageOptions.length-1)%languageOptions.length : event.key === 'Home' ? 0 : event.key === 'End' ? languageOptions.length-1 : null;
   if (next !== null) { event.preventDefault(); languageOptions[next].focus(); }
   if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeLanguageMenu(true); }
-  if (event.key === 'Tab') { event.preventDefault(); closeLanguageMenu(); (event.shiftKey ? languageTrigger : document.querySelector('.repo-link')).focus(); }
+  if (event.key === 'Tab') { event.preventDefault(); closeLanguageMenu(); (event.shiftKey ? languageTrigger : (themeToggle || document.querySelector('.repo-link'))).focus(); }
 });
 document.addEventListener('pointerdown',event => {
   if (!event.target.closest('.language-switcher')) closeLanguageMenu();
