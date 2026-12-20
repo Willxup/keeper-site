@@ -34,6 +34,15 @@ test('build publishes only the self-contained HTML into dist', async () => {
   assert.match(html, /id="tab-ranking"/);
   assert.match(html, /3\.8x/);
   assert.match(html, /88\.0%/);
-  assert.doesNotMatch(html.split('<script>')[0], /\\n/);
+  const headHtml = html.match(/<head>([\s\S]*?)<\/head>/)?.[1] || '';
+  assert.match(headHtml, /<meta name="theme-color" content="#faf9f6">/);
+  assert.match(headHtml, /keeper-site-theme/, 'head contains synchronous theme init script');
+  assert.equal((html.match(/Illustrative data · No live accounts connected/g) || []).length, 1, 'previewCopy is embedded only once');
+  assert.match(html, /const previewCopy = copy;/);
+  assert.equal((html.match(/id="keeper-wordmark"/g) || []).length, 1, 'Keeper wordmark SVG is defined once');
+  assert.equal((html.match(/href="#keeper-wordmark"/g) || []).length, 2, 'header and footer reuse wordmark via <use>');
+  assert.doesNotMatch(html, /<feFlood|<feBlend/, 'redundant Antigravity filter primitives are removed');
+  assert.ok(Buffer.byteLength(html) < 330 * 1024, `self-contained bundle stays compact (${Buffer.byteLength(html)} B < 330 KiB)`);
+  assert.doesNotMatch(html.split('<script>').slice(0, -1).join('<script>'), /\\n/);
   assert.doesNotMatch(html, /asset:logo|asset:favicon|\/\* (?:STYLES|APP|COPY|PREVIEW_RENDERER|LOGIN_BACKDROP) \*\//);
 });

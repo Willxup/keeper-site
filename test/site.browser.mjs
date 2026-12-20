@@ -52,8 +52,10 @@ for (const engine of ['chromium', 'webkit']) {
       assert.equal(await page.locator('.token-chart svg').getAttribute('preserveAspectRatio'),'none');
       const backdrop = await page.locator('.backdrop-host').evaluate(el => {
         const box = el.getBoundingClientRect();
-        const style = getComputedStyle(el.querySelector('.backdrop'));
-        return {position:getComputedStyle(el).position,width:box.width,height:box.height,opacity:style.opacity,mask:style.maskImage,grid:style.backgroundImage};
+        const bd = el.querySelector('.backdrop');
+        const style = getComputedStyle(bd);
+        const canvas = bd.querySelector('.flowCanvas');
+        return {position:getComputedStyle(el).position,width:box.width,height:box.height,opacity:style.opacity,mask:style.maskImage,grid:style.backgroundImage,renderer:bd.dataset.renderer || null,canvasW:canvas.width,canvasH:canvas.height};
       });
       assert.equal(backdrop.position,'fixed');
       assert.equal(backdrop.width,width);
@@ -61,6 +63,13 @@ for (const engine of ['chromium', 'webkit']) {
       assert.equal(backdrop.opacity,'0.8');
       assert.equal(backdrop.mask,'none');
       assert.match(backdrop.grid,/linear-gradient/);
+      if (backdrop.renderer === 'webgl') {
+        assert.ok(backdrop.canvasW > 0 && backdrop.canvasW <= 480, `WebGL backing width capped <= 480 (${backdrop.canvasW}) ${engine}/${width}`);
+        assert.ok(backdrop.canvasH > 0 && backdrop.canvasH <= 300, `WebGL backing height capped <= 300 (${backdrop.canvasH}) ${engine}/${width}`);
+      }
+      const brandUses = await page.evaluate(() => [...document.querySelectorAll('header .brand svg use, footer .brand svg use')].map(u => ({ href: u.getAttribute('href'), w: u.getBoundingClientRect().width })));
+      assert.equal(brandUses.length, 2, `header and footer reuse wordmark via <use> ${engine}/${width}`);
+      assert.ok(brandUses.every(u => u.href === '#keeper-wordmark' && u.w > 80), `reused header/footer wordmarks render visibly ${engine}/${width}`);
       if (width >= 1920) {
         const contentWidth = await page.locator('.site').evaluate(el => el.getBoundingClientRect().width);
         assert.ok(contentWidth/width >= (width === 1920 ? .9 : .74),'wide layout uses available space');

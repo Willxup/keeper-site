@@ -19,7 +19,28 @@ for (const engine of ['chromium', 'webkit']) {
     await page.goto('https://keeper.test/?lang=en');
     await page.evaluate(() => document.fonts.ready);
 
-    // 1. Desktop model names in Overview and Analysis never truncate.
+    // 1. Desktop model names in Overview and Analysis never truncate; capture editorial DOM refs to verify zero rebuild across tab/control clicks.
+    await page.evaluate(() => {
+      window.__diagChild = document.querySelector('#detail-diagnostics').firstElementChild;
+      window.__quotaChild = document.querySelector('#detail-quota').firstElementChild;
+    });
+    const overviewCheck = await page.evaluate(() => {
+      const hmRects = [...document.querySelectorAll('#preview-accent .token-activity-heatmap rect')];
+      const r0 = hmRects[0]?.getBoundingClientRect();
+      const accentStyle = getComputedStyle(document.querySelector('#preview-accent'));
+      return {
+        hmCount: hmRects.length,
+        hmSized: Boolean(r0 && r0.width > 0 && Math.abs(r0.width - r0.height) < 0.2),
+        hmRx: hmRects[0] ? getComputedStyle(hmRects[0]).rx : '',
+        hmColors: new Set(hmRects.map(r => getComputedStyle(r).fill)).size,
+        noRedundantBlur: (accentStyle.backdropFilter || accentStyle.webkitBackdropFilter || 'none') === 'none'
+      };
+    });
+    assert.equal(overviewCheck.hmCount, 364, `${engine}: heatmap renders 364 cells`);
+    assert.equal(overviewCheck.hmSized, true, `${engine}: CSS-styled heatmap rects render square`);
+    assert.equal(overviewCheck.hmRx, '1.8px', `${engine}: CSS-styled heatmap rects preserve rounded corners`);
+    assert.equal(overviewCheck.hmColors, 6, `${engine}: CSS-styled heatmap preserves all 6 intensity levels`);
+    assert.equal(overviewCheck.noRedundantBlur, true, `${engine}: opaque desktop overview accent card drops redundant backdrop-filter`);
     const overviewTruncated = await page.locator('#preview-main .token-series-name').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
     assert.equal(overviewTruncated, false, `${engine}: overview model names fit without truncation`);
 
@@ -165,11 +186,16 @@ for (const engine of ['chromium', 'webkit']) {
     // 4. Credentials restores compact triangular overlap stack and Keeper 1-line 30-cell 9px 5h health strip.
     await page.locator('#tab-credentials').click();
     await page.mouse.move(10, 10);
-    const defaultZ = await page.evaluate(() => ({
-      main: Number(getComputedStyle(document.querySelector('#preview-main')).zIndex),
-      accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex)
-    }));
+    const defaultZ = await page.evaluate(() => {
+      const mainStyle = getComputedStyle(document.querySelector('#preview-main'));
+      return {
+        main: Number(mainStyle.zIndex),
+        accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex),
+        mainBlur: mainStyle.backdropFilter || mainStyle.webkitBackdropFilter || 'none'
+      };
+    });
     assert.ok(defaultZ.main > defaultZ.accent, `${engine}: Codex defaults to foreground`);
+    assert.equal(defaultZ.mainBlur, 'none', `${engine}: opaque desktop foreground credential card drops redundant backdrop-filter`);
     const credLayout = await page.evaluate(() => {
       const comp = document.querySelector('.composition').getBoundingClientRect();
       const main = document.querySelector('#preview-main').getBoundingClientRect();
@@ -362,6 +388,12 @@ for (const engine of ['chromium', 'webkit']) {
       }
     }
     await page.locator('#theme-toggle').click();
+    const detailsPreserved = await page.evaluate(() => ({
+      diag: document.querySelector('#detail-diagnostics').firstElementChild === window.__diagChild,
+      quota: document.querySelector('#detail-quota').firstElementChild === window.__quotaChild
+    }));
+    assert.equal(detailsPreserved.diag, true, `${engine}: #detail-diagnostics DOM stays intact across tab switches and preview clicks`);
+    assert.equal(detailsPreserved.quota, true, `${engine}: #detail-quota DOM stays intact across tab switches and preview clicks`);
 
     assert.deepEqual(errors, []);
     console.log(`PASS ${engine}: tooltips (hover + touch), Ranking 5-board/7-metric, Sessions + Raw Log, HTTP 504 fit, Quota Weekly toggle, AA contrast (light + dark), and credential peek`);

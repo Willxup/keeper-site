@@ -120,9 +120,14 @@ test('both model-speed charts use the requested names, precision and aligned dua
   }
 });
 test('demo fixtures keep account usage within the aggregate and current quotas consistent', () => {
+  assert.equal(demo.week, undefined, 'unused week fixture is pruned');
   const data = demo.day;
   const q5 = demo.quotaHistory.fiveHour;
   const qw = demo.quotaHistory.weekly;
+  const qwPoints = quotaEfficiencyPoints(qw);
+  assert.equal(qwPoints.length, 32);
+  assert.ok(Math.abs(qwPoints.reduce((s, p) => s + p.tokens, 0) - qw.quotaTokens.reduce((a, b) => a + b, 0) * 1e6) < 0.001);
+  assert.ok(Math.abs(qwPoints.reduce((s, p) => s + p.cost, 0) - qw.quotaCost) < 0.000001);
   assert.equal(data.tokens.length,demo.models.length);
   assert.equal(data.costs.length,demo.models.length);
   assert.equal(q5.quotaObservations.at(-1),demo.credentials[0].remaining);
