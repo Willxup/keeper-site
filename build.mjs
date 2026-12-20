@@ -1,7 +1,32 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import vm from 'node:vm';
 import { renderPreview, renderDetail } from './src/preview.mjs';
 const root = new URL('./', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
+const compactSvg = svg => svg
+  .replace(/>\s+</g, '><')
+  .replace(/\s+\/>/g, '/>')
+  .replace(/\s+/g, ' ')
+  .trim();
+const encodeSvgDataUri = svg => 'data:image/svg+xml,' + compactSvg(svg)
+  .replace(/"/g, "'")
+  .replace(/%/g, '%25')
+  .replace(/#/g, '%23')
+  .replace(/</g, '%3C')
+  .replace(/>/g, '%3E')
+  .replace(/\s+/g, '%20');
+const trimCss = css => css
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s*\n\s*/g, '')
+  .replace(/\s{2,}/g, ' ')
+  .replace(/\s*([{}:;,>])\s*/g, (match, token) => token === ':' && match.startsWith(' ') ? ' :' : token)
+  .replace(/;}/g, '}')
+  .trim();
+const trimGlsl = source => source
+  .split('\n')
+  .map(line => line.trim())
+  .filter(line => line && !line.startsWith('//'))
+  .join('\n');
 const copy = JSON.parse(await read('src/copy.json'));
 const viewCopy = JSON.parse(await read('src/views.json'));
 const previewCopy = JSON.parse(await read('src/preview-copy.json'));
@@ -21,21 +46,31 @@ for (const [language, text] of Object.entries(copy)) {
 // 保留原始品牌资产与登录页 shader，演示组件单独用 HTML/SVG 绘制。
 const logo = await read('assets/keeper-logo-light.svg');
 const favicon = await read('assets/keeper-icon.svg');
-const backdrop = (await read('src/backdrop.js')).replace('export function mountLoginBackdrop', 'function mountLoginBackdrop');
+const backdrop = (await read('src/backdrop.js'))
+  .replace('export function mountLoginBackdrop', 'function mountLoginBackdrop')
+  .replace(/(const (?:vertexSource|fragmentSource) = `)([\s\S]*?)(`;)/g, (_, pre, body, post) => `${pre}${trimGlsl(body)}${post}`);
 const icons = (await read('src/icons.mjs')).replaceAll('export function ', 'function ');
 let renderer = await read('src/preview.mjs');
 renderer = renderer.replace(/^import demo .*;$/m, () => `const demo = ${JSON.stringify(demo)};`)
-  .replace(/^import previewCopy .*;$/m, () => `const previewCopy = ${JSON.stringify(previewCopy)};`)
+  .replace(/^import previewCopy .*;$/m, () => 'const previewCopy = copy;')
   .replace(/^import \{.*\} from '\.\/icons\.mjs';$/m, () => icons)
   .replaceAll('export function ', 'function ');
 let app = await read('src/app.js');
 app = app.replace('/* COPY */', () => JSON.stringify(copy)).replace('/* PREVIEW_RENDERER */', () => renderer).replace('/* LOGIN_BACKDROP */', () => backdrop);
-let html = (await read('src/index.html')).replace('asset:favicon', () => 'data:image/svg+xml,' + encodeURIComponent(favicon));
-const previewStyle = await read('src/preview.css');
-const backdropStyle = (await read('src/backdrop.css')).trimEnd();
-const css = await read('src/style.css') + '\n' + backdropStyle + '\n' + previewStyle;
+new vm.Script(app);
+let html = (await read('src/index.html')).replace('asset:favicon', () => encodeSvgDataUri(favicon));
+const css = trimCss(await read('src/style.css') + '\n' + await read('src/backdrop.css') + '\n' + await read('src/preview.css'));
 html = html.replace('/* STYLES */', () => css).replace('/* APP */', () => app);
-html = html.replace(/<img src="asset:logo" width="(\d+)" height="(\d+)" alt="KEEPER">/g, (_, width, height) => logo.replace('viewBox=', `width="${width}" height="${height}" viewBox=`).replace('aria-labelledby="keeper-logo-title"', 'aria-label="KEEPER"').replace('<title id="keeper-logo-title">Keeper</title>', '').replace('fill="#111111"', 'fill="var(--ink)"'));
+const logoSvg = compactSvg(logo)
+  .replace(/<title id="keeper-logo-title">Keeper<\/title>/, '')
+  .replace('fill="#111111"', 'fill="var(--ink)"');
+const logoViewBox = logoSvg.match(/viewBox="([^"]+)"/)?.[1] || '0 0 700 170';
+const logoInner = logoSvg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+html = html.replace(/<img src="asset:logo" width="(\d+)" height="(\d+)" alt="KEEPER">/g, (_, width, height) =>
+  width === '560'
+    ? `<svg width="${width}" height="${height}" viewBox="${logoViewBox}" role="img" aria-label="KEEPER"><g id="keeper-wordmark">${logoInner}</g></svg>`
+    : `<svg width="${width}" height="${height}" viewBox="${logoViewBox}" role="img" aria-label="KEEPER"><use href="#keeper-wordmark"/></svg>`
+);
 // 无脚本时保留同样的英文可视化，不留空占位或依赖截图兜底。
 const initial = renderPreview();
 html = html.replace('<!-- PREVIEW_MAIN -->', () => initial.main)

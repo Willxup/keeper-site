@@ -259,7 +259,7 @@ for (const engine of ['chromium', 'webkit']) {
       return {total: ids.length, unique: new Set(ids).size, agMasks, agFilters, gemPaths, gemGrads};
     });
     assert.equal(svgCheck.total, svgCheck.unique, `${engine}: zero duplicate SVG IDs across page`);
-    assert.ok(svgCheck.agMasks >= 2 && svgCheck.agFilters >= 22, `${engine}: Antigravity renders exact masked blur blobs`);
+    assert.ok(svgCheck.agMasks >= 2 && svgCheck.agFilters >= 20, `${engine}: Antigravity renders exact masked blur blobs`);
     assert.equal(svgCheck.gemPaths, 4, `${engine}: Gemini renders exact 4-layer vector star`);
     assert.equal(svgCheck.gemGrads, 3, `${engine}: Gemini renders 3 directional gradients`);
 

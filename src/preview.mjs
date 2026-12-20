@@ -394,7 +394,7 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
     return hidden.includes(index) ? '' : `<g><path data-token-area="${index}" d="${path}" fill="${tokenColors[index]}"><title>${escape(demo.models[index].name)}: ${compact(data.tokens[index])}</title></path><path d="${topLine}" fill="none" stroke="${tokenStrokes[index]}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
   }).join('');
   const gridLines = [0,60,120,180,240].map(y => `<path d="M0 ${y}H800" class="plot-grid" vector-effect="non-scaling-stroke"/>`).join('');
-  const labels = (period === 'week' ? [[0, t.axisWeekStart], [1, t.axisWeekEnd]] : [[0, '00:00'], [0.25, '06:00'], [0.5, '12:00'], [0.75, '18:00'], [1, '24:00']]).map(([pos, text]) => `<span style="left:${pos * 100}%">${text}</span>`).join('');
+  const labels = [[0, '00:00'], [0.25, '06:00'], [0.5, '12:00'], [0.75, '18:00'], [1, '24:00']].map(([pos, text]) => `<span style="left:${pos * 100}%">${text}</span>`).join('');
   const legend = demo.models.map((model,index) => `<button type="button" data-token-series="${index}" aria-pressed="${!hidden.includes(index)}" aria-label="${escape(model.name)} · ${compact(data.tokens[index])} Tokens · ${(data.tokens[index]/total*100).toFixed(1)}%"><span class="token-series-name"><i style="background:${tokenColors[index]};box-shadow:inset 0 0 0 1.25px ${tokenStrokes[index]}"></i>${escape(model.name)}</span><span class="token-series-value">${compact(data.tokens[index])}<small>${(data.tokens[index]/total*100).toFixed(1)}%</small></span></button>`).join('');
   return `<div class="token-trend-heading">${header(t.tokenTrends)}<div class="token-total"><strong data-metric="tokens">${compact(visibleTotal)}</strong><span>Tokens</span></div></div><div class="token-chart" role="img" aria-label="${escape(t.tokenTrends)}"><div class="token-y-axis">${[1,.75,.5,.25,0].map(value => `<span style="top:${(1-value)*100}%">${compactAxis(ceiling*value)}</span>`).join('')}</div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">${gridLines}${areas}</svg><div class="token-x-axis">${labels}</div></div><div class="token-series-wrap"><div class="token-series-list">${legend}</div></div>`;
 }
@@ -409,7 +409,7 @@ function tokenActivity(data,t) {
   const colors = ['var(--heat-0,#ebedf2)','var(--heat-1,#dbeafe)','#93c5fd','#60a5fa','#3b82f6','#1d4ed8'];
   const cells = values.map((value,index) => {
     const level = value === 0 ? 0 : Math.min(5,Math.max(1,1+Math.floor((Math.log1p(Math.min(high,Math.max(low,value)))-Math.log1p(low))/(Math.log1p(high)-Math.log1p(low))*5)));
-    return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}" width="9" height="9" rx="1.8" fill="${colors[level]}"><title>${index+1} · ${compact(value)} Tokens</title></rect>`;
+    return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}"${level ? ` class="hm-${level}"` : ''}><title>${index+1} · ${compact(value)} Tokens</title></rect>`;
   }).join('');
   const input = Math.round(total*.72);
   return `<div class="token-activity-heading">${header(t.tokenActivity)}<div class="token-activity-summary"><span class="token-activity-label">${t.activityTotal}</span><strong class="token-activity-value">${compact(total)}</strong><span class="token-activity-details"><span>${t.tokenInput} ${compact(input)}</span><span>${t.tokenOutput} ${compact(total-input)}</span></span></div></div><svg class="token-activity-heatmap" viewBox="0 0 621 81" role="img" aria-label="${escape(t.tokenActivity)} · ${compact(total)} Tokens">${cells}</svg><div class="token-activity-legend"><span>${t.tokenLess}</span>${colors.map(color => `<i style="background:${color}"></i>`).join('')}<span>${t.tokenMore}</span></div>`;
@@ -460,7 +460,7 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
     }
     case 'quota-history': {
       const win = selection.quotaWindow === 'weekly' ? 'weekly' : 'fiveHour';
-      const qData = period === 'day' && demo.quotaHistory?.[win] ? demo.quotaHistory[win] : data;
+      const qData = demo.quotaHistory[win] || demo.quotaHistory.fiveHour;
       const sc = `${selection.scope || 'stage'}-${win}`;
       const startRem = qData.quotaObservations[0];
       const endRem = qData.quotaObservations.at(-1);
@@ -569,7 +569,7 @@ export function renderDetail(view, period = 'day', language = 'en') {
     return `<div class="detail-main">${tokenShareRibbons(t, 'detail-ts')}</div><div class="detail-accent">${tokenCompositionRing(t, number, 'detail-comp')}</div>`;
   }
   if (view === 'quota-roi') {
-    const qData = demo.quotaHistory?.fiveHour || demo.day;
+    const qData = demo.quotaHistory.fiveHour;
     const pts = quotaEfficiencyPoints(qData);
     const medianTokens = compact(Math.round(median(pts.map(p => p.tokens))));
     const medianCost = median(pts.map(p => p.cost)).toFixed(2);
