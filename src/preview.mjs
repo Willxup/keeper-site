@@ -1,6 +1,6 @@
 import demo from './demo.json' with { type: 'json' };
 import previewCopy from './preview-copy.json' with { type: 'json' };
-import { providerBrandIcon, uiIcon } from './icons.mjs';
+import { providerBrandIcon, clientIcon, uiIcon } from './icons.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sum = values => values.reduce((total, value) => total + value, 0);
@@ -98,23 +98,50 @@ function requestTable(data, t, selected, scope = 'req') {
   const head = `<div class="request-head" aria-hidden="true"><span>${t.time}</span><span>${t.model}</span><span>${t.status}</span><span>Tokens</span></div>`;
   const rows = data.events.map((event, index) => {
     const model = demo.models[event.model];
-    return `<button type="button" class="request-row${selected === index ? ' record-selected' : ''}" data-record="${index}" aria-pressed="${selected === index}" aria-label="${escape(t.viewRecord)} ${event.time} · ${escape(model.name)}"><span class="req-time">${event.time}</span><span class="req-model">${providerBrandIcon(model.provider, model.name, `${scope}-row-${index}`)}<span class="req-model-text"><strong>${model.name}</strong><small>${event.protocol} · ${event.endpoint}</small></span></span><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span><span class="req-tokens"><strong>${event.ok ? compact(event.tokens) : '—'}</strong><small>${event.latency.toFixed(2)}s</small></span></button>`;
+    const cli = event.client ? `<span class="client-mini" title="${escape(event.clientName || event.client)}">${clientIcon(event.client, '', `${scope}-rc-${index}`)}</span>` : '';
+    const streamBadge = event.stream ? `${uiIcon('stream')} ` : '';
+    return `<button type="button" class="request-row${selected === index ? ' record-selected' : ''}" data-record="${index}" aria-pressed="${selected === index}" aria-label="${escape(t.viewRecord)} ${event.time} · ${escape(model.name)}"><span class="req-time">${cli}<span>${event.time}</span></span><span class="req-model">${providerBrandIcon(model.provider, model.name, `${scope}-row-${index}`)}<span class="req-model-text"><strong>${model.name}</strong><small>${streamBadge}${event.protocol} · ${event.endpoint}</small></span></span><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span><span class="req-tokens"><strong>${event.ok ? compact(event.tokens) : '—'}</strong><small>${event.latency.toFixed(2)}s</small></span></button>`;
   }).join('');
   return `<div class="request-log-list">${head}${rows}</div>`;
 }
-function requestInspector(event, t, number, scope = 'req') {
+function requestInspector(event, t, number, logSection = 'response', scope = 'req') {
   const model = demo.models[event.model];
   const method = event.protocol === 'WS' ? 'GET' : 'POST';
-  const banner = `<div class="inspector-banner"><div class="inspector-model">${providerBrandIcon(model.provider, model.name, `${scope}-insp`)}<div><strong>${model.name}</strong><span>${method} ${event.endpoint} · ${event.time}</span></div></div><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></div>`;
+  const clientTag = event.clientName ? ` · ${escape(event.clientName)}` : '';
+  const banner = `<div class="inspector-banner"><div class="inspector-model">${providerBrandIcon(model.provider, model.name, `${scope}-insp`)}<div><strong>${model.name}</strong><span>${method} ${event.endpoint}${clientTag}</span></div></div><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></div>`;
   const stats = `<div class="inspector-grid">${metric(t.duration, event.latency.toFixed(2) + 's')}${metric('TTFT', event.ok ? event.ttft.toFixed(2) + 's' : '—')}${metric(t.streamSpeed, event.ok ? event.speed.toFixed(1) + ' t/s' : 'HTTP ' + event.code)}${metric('Tokens', number(event.tokens), event.ok ? 'blue' : '')}</div>`;
+  let middle;
   if (!event.ok) {
-    return `${banner}${stats}<div class="inspector-alert">${uiIcon('alert')}<span>HTTP ${event.code} · ${t.upstreamTimeout}</span></div>`;
+    middle = `<div class="inspector-alert">${uiIcon('alert')}<span>HTTP ${event.code} · ${t.upstreamTimeout}</span></div>`;
+  } else {
+    const cachePct = Math.round(event.cached / Math.max(1, event.input) * 1000) / 10;
+    const cachedWidth = +(event.cached / event.tokens * 100).toFixed(1);
+    const uncachedWidth = +((event.input - event.cached) / event.tokens * 100).toFixed(1);
+    const outWidth = Math.max(4, +(100 - cachedWidth - uncachedWidth).toFixed(1));
+    const extras = `<span>${t.tokenCacheWrite} ${number(event.cacheWrite || 0)}</span><span>${t.tokenReasoning} ${number(event.reasoning || 0)}</span><span>$${event.cost.toFixed(4)}</span>`;
+    middle = `<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${cachePct}%</strong></span><span>↑ ${number(event.input)} · ↓ ${number(event.output)}</span></div><div class="inspector-cache-bar" aria-hidden="true"><i class="seg-cached" style="width:${cachedWidth}%"></i><i class="seg-input" style="width:${uncachedWidth}%"></i><i class="seg-output" style="width:${outWidth}%"></i></div><div class="inspector-sub-metrics">${extras}</div></div>`;
   }
-  const cachePct = Math.round(event.cached / Math.max(1, event.input) * 1000) / 10;
-  const cachedWidth = +(event.cached / event.tokens * 100).toFixed(1);
-  const uncachedWidth = +((event.input - event.cached) / event.tokens * 100).toFixed(1);
-  const outWidth = Math.max(4, +(100 - cachedWidth - uncachedWidth).toFixed(1));
-  return `${banner}${stats}<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${cachePct}%</strong></span><span>↑ ${number(event.input)} · ↓ ${number(event.output)} · $${event.cost.toFixed(4)}</span></div><div class="inspector-cache-bar" aria-hidden="true"><i class="seg-cached" style="width:${cachedWidth}%"></i><i class="seg-input" style="width:${uncachedWidth}%"></i><i class="seg-output" style="width:${outWidth}%"></i></div></div>`;
+  const raw = event.rawLog;
+  const activeKey = ['requestInfo', 'headers', 'response'].includes(logSection) ? logSection : 'response';
+  const respLabel = t[raw?.responseKey || (event.ok ? 'logApiResponse' : 'logApiResponseError')];
+  const rawBody = raw ? (activeKey === 'requestInfo' ? raw.requestInfo : activeKey === 'headers' ? raw.headers : raw.response) : '';
+  const logPreview = raw ? `<div class="raw-log-box"><div class="raw-log-head"><span class="raw-log-label">${uiIcon('log')} ${t.rawLogTitle}</span><div class="raw-log-tabs" role="group" aria-label="${escape(t.rawLogTitle)}"><button type="button" data-log-section="requestInfo" aria-pressed="${activeKey === 'requestInfo'}">${t.logRequestInfo}</button><button type="button" data-log-section="headers" aria-pressed="${activeKey === 'headers'}">${t.logHeaders}</button><button type="button" data-log-section="response" aria-pressed="${activeKey === 'response'}">${respLabel}</button></div></div><pre class="raw-log-code">${escape(rawBody)}</pre></div>` : '';
+  return `${banner}${stats}${middle}${logPreview}`;
+}
+function requestSessionsList(t, selected, scope = 'sess') {
+  const rows = demo.sessions.map((s, index) => {
+    const cells = s.healthBuckets.map(lvl => `<i class="lv-${lvl}"></i>`).join('');
+    const extraBadge = s.extraModels ? `<span class="session-more">+${s.extraModels}</span>` : '';
+    return `<button type="button" class="session-row${selected === index ? ' record-selected' : ''}" data-session="${index}" aria-pressed="${selected === index}" aria-label="${escape(s.clientName)} · ${escape(s.shortId)}"><div class="session-row-top"><div class="session-client">${clientIcon(s.client, s.clientName, `${scope}-sc-${index}`)}<div class="session-client-meta"><strong>${s.clientName}</strong><span><code>${s.shortId}</code> · ${s.timeRange}</span></div></div><div class="session-tokens"><strong>${compact(s.tokens)}</strong><small>$${s.cost.toFixed(2)}</small></div></div><div class="session-row-bottom"><span class="session-model-chip">${providerBrandIcon(s.primaryProvider, s.primaryModel, `${scope}-sm-${index}`)}<span>${s.primaryModel}</span>${extraBadge}</span><div class="session-health-cells" aria-label="${t.successRate} ${s.successRate}%">${cells}</div><span class="session-subagents" title="${escape(t.subagents)}">${uiIcon('subagent')} ${s.subagents}</span></div></button>`;
+  }).join('');
+  return `<div class="session-list">${rows}</div>`;
+}
+function requestSessionDetail(s, t, number, scope = 'sess') {
+  const banner = `<div class="inspector-banner"><div class="inspector-model">${clientIcon(s.client, s.clientName, `${scope}-sd`)}<div><strong>${s.clientName} · <code>${s.shortId}</code></strong><span>${s.timeRange} · ${number(s.requests)} ${t.requests}</span></div></div><span class="status-pill ok">${s.successRate.toFixed(s.successRate === 100 ? 0 : 2)}%</span></div>`;
+  const stats = `<div class="inspector-grid">${metric(t.requests, number(s.requests))}${metric(t.subagents, String(s.subagents))}${metric(t.avgTtft, s.avgTtft.toFixed(2) + 's')}${metric(t.avgLatency, s.avgLatency.toFixed(2) + 's')}</div>`;
+  const shares = s.modelShares.map((m, idx) => `<div class="session-share-row">${providerBrandIcon(m.provider, m.name, `${scope}-ms-${idx}`)}<span class="session-share-name">${m.name}</span><span class="session-share-bar" aria-hidden="true"><i style="width:${m.share}%"></i></span><strong>${m.share}%</strong></div>`).join('');
+  const footer = `<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${s.cacheRate}%</strong></span><span>${compact(s.tokens)} Tokens · $${s.cost.toFixed(2)}</span></div><div class="inspector-sub-metrics"><span>${t.tokenCacheWrite} ${compact(s.cacheWrite)}</span><span>${t.tokenReasoning} ${compact(s.reasoning)}</span><span>↓ ${compact(s.output)}</span></div></div>`;
+  return `${banner}${stats}<div class="session-share-list">${shares}</div>${footer}`;
 }
 function credential(item, t, number, scope = 'cred') {
   const toneFor = value => value >= 50 ? 'ok' : value >= 20 ? 'warn' : 'danger';
@@ -286,10 +313,19 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
       break;
     }
     case 'request-events': {
-      const event = data.events[selectedRecord];
       const sc = selection.scope || 'stage';
-      main = header(t.requestLog, [{text: `${number(sum(data.requests))} ${t.eventsCount}`, tone: 'blue'}]) + requestTable(data, t, selectedRecord, sc);
-      accent = header(t.requestDetail, [{text: `${event.protocol} · HTTP ${event.code}`, tone: event.ok ? 'teal' : 'orange'}]) + requestInspector(event, t, number, sc);
+      const reqMode = selection.reqMode === 'sessions' ? 'sessions' : 'details';
+      const switcher = `<div class="mini-switcher" role="group" aria-label="${escape(t.requestLog)}"><button type="button" data-req-mode="details" aria-pressed="${reqMode === 'details'}">${t.reqViewDetails}</button><button type="button" data-req-mode="sessions" aria-pressed="${reqMode === 'sessions'}">${t.reqViewSessions}</button></div>`;
+      if (reqMode === 'sessions') {
+        const selectedSession = Math.min(Math.max(selection.session ?? 0, 0), demo.sessions.length - 1);
+        const sess = demo.sessions[selectedSession];
+        main = `<div class="demo-card-head"><div class="demo-card-heading">${t.sessionsTitle}</div>${switcher}</div>` + requestSessionsList(t, selectedSession, sc);
+        accent = header(t.sessionsTitle, [{text: `${demo.sessions.length} ${t.sessionsCount}`, tone: 'blue'}]) + requestSessionDetail(sess, t, number, sc);
+      } else {
+        const event = data.events[selectedRecord];
+        main = `<div class="demo-card-head"><div class="demo-card-heading">${t.requestLog}</div>${switcher}</div>` + requestTable(data, t, selectedRecord, sc);
+        accent = header(t.requestDetail, [{text: `${event.protocol} · HTTP ${event.code}`, tone: event.ok ? 'teal' : 'orange'}]) + requestInspector(event, t, number, selection.logSection || 'response', sc);
+      }
       break;
     }
     case 'credentials': {

@@ -4,7 +4,7 @@ const views = ['overview', 'realtime', 'analysis', 'request-events', 'credential
 let language = 'en';
 let currentView = 'overview';
 const period = 'day';
-const selection = { model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour' };
+const selection = { model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response' };
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const languageTrigger = document.querySelector('#language');
 const languageMenu = document.querySelector('#language-menu');
@@ -91,7 +91,7 @@ function stabilizeStage(force = false) {
   stage.parentElement.append(probe);
   let height = 0;
   try {
-    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', scope: 'probe'};
+    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', scope: 'probe'};
     for (const view of views) {
       const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
@@ -176,9 +176,9 @@ tabs.forEach((tab,index) => {
 });
 // 使用固定演示数据；仅切换模型和请求选区，不模拟后台筛选。
 document.addEventListener('click',event => {
-  const target = event.target.closest('[data-model],[data-record],[data-token-series],[data-quota-window]');
+  const target = event.target.closest('[data-model],[data-record],[data-token-series],[data-quota-window],[data-req-mode],[data-session],[data-log-section]');
   if (!target) return;
-  const scope = '#preview-main';
+  const scope = target.closest('#preview-accent') ? '#preview-accent' : '#preview-main';
   let attribute;
   if (target.dataset.tokenSeries !== undefined) {
     const index = Number(target.dataset.tokenSeries);
@@ -187,6 +187,9 @@ document.addEventListener('click',event => {
   }
   else if (target.dataset.model !== undefined) { const model = Number(target.dataset.model); selection.model = selection.model === model ? -1 : model; attribute = 'data-model'; }
   else if (target.dataset.quotaWindow !== undefined) { selection.quotaWindow = target.dataset.quotaWindow; attribute = 'data-quota-window'; }
+  else if (target.dataset.reqMode !== undefined) { selection.reqMode = target.dataset.reqMode; attribute = 'data-req-mode'; }
+  else if (target.dataset.session !== undefined) { selection.session = Number(target.dataset.session); attribute = 'data-session'; }
+  else if (target.dataset.logSection !== undefined) { selection.logSection = target.dataset.logSection; attribute = 'data-log-section'; }
   else { selection.record = Number(target.dataset.record); attribute = 'data-record'; }
   const value = target.getAttribute(attribute);
   renderDemo();
