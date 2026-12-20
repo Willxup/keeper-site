@@ -37,6 +37,8 @@ tabIndicator.setAttribute('aria-hidden','true');
 tabTrack.append(tabIndicator);
 const reducedTransitions = matchMedia('(prefers-reduced-motion: reduce)');
 const reducePreviewMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 每次重新查询：WebKit 在视口刚变化时，已缓存的 MediaQueryList 可能仍是旧结果。
+const stackedStage = () => matchMedia('(max-width: 1199.98px)').matches;
 const stageHeightCache = new Map();
 let detailsLanguage = 'en';
 let stageMeasureKey = '';
@@ -133,11 +135,17 @@ function setLanguage(value, initial = false) {
   stabilizeStage();
   syncTabIndicator(false);
 }
-// 以当前宽度和语言下七个场景的自然高度取最大值，并按宽度缓存结果避免重复测量。
+// 桌面端以当前宽度和语言中七个场景的自然高度取最大值，并按宽度缓存结果避免重复测量。
+// 1200px 以下卡片改为竖排，各场景高度相差数百像素，统一预留会留下大片空白，改为随内容自适应。
 function stabilizeStage(force = false) {
   const width = stage.clientWidth;
   const key = `${language}:${width}`;
   if (!force && key === stageMeasureKey) return;
+  if (stackedStage()) {
+    stage.style.minHeight = '';
+    stageMeasureKey = key;
+    return;
+  }
   if (!force && stageHeightCache.has(key)) {
     stage.style.minHeight = stageHeightCache.get(key)+'px';
     stageMeasureKey = key;
@@ -157,7 +165,8 @@ function stabilizeStage(force = false) {
   const probeThird = probe.querySelector('.third-card');
   let height = 0;
   try {
-    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'usage', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage', scope: 'probe'};
+    // 首字榜带有刻度尺，是排行各榜中最高的一种，用它测量才能覆盖榜单切换。
+    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'ttft', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage', scope: 'probe'};
     for (const view of views) {
       const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
