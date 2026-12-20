@@ -44,6 +44,31 @@ for (const engine of ['chromium', 'webkit']) {
     assert.equal(await page.locator('.chart-tooltip').isVisible(), true);
     await page.evaluate(() => document.documentElement.dispatchEvent(new PointerEvent('pointerleave')));
     assert.equal(await page.locator('.chart-tooltip').isVisible(), false, `${engine}: pointer leaving viewport hides tooltip`);
+    // Touch tap-to-inspect opens tooltip and tapping outside dismisses it.
+    await firstCircle.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new PointerEvent('pointerdown', {pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true}));
+    });
+    assert.equal(await page.locator('.chart-tooltip').isVisible(), true, `${engine}: touch tap opens chart tooltip`);
+    await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', {pointerType: 'touch', clientX: 8, clientY: 8, bubbles: true})));
+    assert.equal(await page.locator('.chart-tooltip').isVisible(), false, `${engine}: tapping outside dismisses touch tooltip`);
+
+    // 2b. Community Ranking interactive 5-board switch, TTFT 3-zone ruler, Daily/Weekly Insights & 7-metric model drilldown.
+    await page.locator('#tab-ranking').click();
+    assert.equal(await page.locator('#preview-main .podium-card').count(), 3);
+    assert.match(await page.locator('#preview-main .rank-row.is-self').innerText(), /689\.42M/);
+    await page.locator('#preview-main [data-ranking-board="ttft"]').click();
+    assert.ok(await page.locator('#preview-main .ttft-ruler').count() >= 3, `${engine}: TTFT board renders 3-zone TTFT rulers`);
+    assert.match(await page.locator('#preview-main').innerText(), /186ms/);
+    await page.locator('#preview-accent [data-ranking-granularity="weekly"]').click();
+    assert.equal(await page.locator('#preview-accent [data-ranking-granularity="weekly"]').getAttribute('aria-pressed'), 'true');
+    await page.locator('#preview-accent [data-ranking-model="0"]').click();
+    assert.equal(await page.locator('#preview-accent [data-ranking-metric]').count(), 7, `${engine}: model drilldown renders all 7 metrics`);
+    await page.locator('#preview-accent [data-ranking-metric="ttftMs"]').click();
+    assert.match(await page.locator('#preview-accent .model-detail-hero').innerText(), /410ms/);
+    assert.equal(await page.locator('#preview-accent .token-mix-bar i').count(), 5, `${engine}: model detail renders 5-segment Token Breakdown`);
+    await page.locator('#preview-accent [data-ranking-model="-1"]').click();
+    assert.equal(await page.locator('#preview-accent .insight-model-row').count(), 5);
 
     // 3. Request Events row selection toggles between cache telemetry and HTTP 502 error diagnostics, with AA badge contrast.
     await page.locator('#tab-request-events').click();
@@ -56,9 +81,21 @@ for (const engine of ['chromium', 'webkit']) {
     });
     assert.equal(statusAligned, true, `${engine}: Status header centers over status pills`);
     assert.equal(await page.locator('#preview-accent .inspector-cache-bar').count(), 1);
+    await page.locator('#preview-accent [data-log-section="headers"]').click();
+    assert.match(await page.locator('#preview-accent .raw-log-code').innerText(), /x-session-id/);
     await page.locator('#preview-main [data-record="3"]').click();
     assert.equal(await page.locator('#preview-accent .inspector-alert').count(), 1);
     assert.match(await page.locator('#preview-accent').innerText(), /HTTP 504/);
+    const inspectorFits = await page.locator('#preview-accent .inspector-grid .mini-metric').evaluateAll(tiles => tiles.every(tile => {
+      const tr = tile.getBoundingClientRect(), sr = tile.querySelector('strong').getBoundingClientRect();
+      return sr.right <= tr.right + 0.5 && tile.querySelector('strong').scrollWidth <= tile.querySelector('strong').clientWidth + 1;
+    }));
+    assert.equal(inspectorFits, true, `${engine}: HTTP 504 and all inspector metrics stay cleanly inside their tiles`);
+    await page.locator('#preview-main [data-req-mode="sessions"]').click();
+    assert.equal(await page.locator('#preview-main .session-row').count(), 3, `${engine}: Sessions view renders 3 coding-agent sessions`);
+    await page.locator('#preview-main [data-session="1"]').click();
+    assert.match(await page.locator('#preview-accent').innerText(), /Codex CLI/);
+    await page.locator('#preview-main [data-req-mode="details"]').click();
 
     const pillColors = await page.locator('#preview-main .status-pill').evaluateAll(nodes => nodes.map(node => {
       const style = getComputedStyle(node);
@@ -128,8 +165,35 @@ for (const engine of ['chromium', 'webkit']) {
     });
     assert.ok((Math.max(luminance(healthContrast.fg), luminance(healthContrast.bg)) + 0.05) / (Math.min(luminance(healthContrast.fg), luminance(healthContrast.bg)) + 0.05) >= 4.5, `${engine}: 5h health score meets WCAG AA contrast`);
 
+    // 5. Quota History 5-hour / Weekly switcher updates chart and Requests efficiency stats.
+    await page.locator('#tab-quota-history').click();
+    await page.locator('#preview-main [data-quota-window="weekly"]').click();
+    assert.match(await page.locator('#preview-main .quota-chart-value').innerText(), /68%/);
+    assert.match(await page.locator('#preview-accent').innerText(), /220\.00M/);
+    assert.match(await page.locator('#preview-accent').innerText(), /29,000/);
+
+    // 6. Principle index meets WCAG AA contrast in both light and dark modes.
+    for (const dark of [false, true]) {
+      if (dark) await page.locator('#theme-toggle').click();
+      const idxContrast = await page.locator('.principle-index').first().evaluate(el => {
+        const toRgb = css => {
+          const c = document.createElement('canvas'); c.width = c.height = 1;
+          const ctx = c.getContext('2d'); ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#1d1b18' : '#ffffff';
+          ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const style = getComputedStyle(el);
+        const bg = getComputedStyle(el.closest('article')).backgroundColor;
+        return {fg: toRgb(style.color), bg: toRgb(bg), op: Number(style.opacity)};
+      });
+      assert.equal(idxContrast.op, 1);
+      const ratio = (Math.max(luminance(idxContrast.fg), luminance(idxContrast.bg)) + 0.05) / (Math.min(luminance(idxContrast.fg), luminance(idxContrast.bg)) + 0.05);
+      assert.ok(ratio >= 4.5, `${engine} (${dark ? 'dark' : 'light'}): principle-index meets WCAG AA contrast (${ratio.toFixed(2)})`);
+    }
+    await page.locator('#theme-toggle').click();
+
     assert.deepEqual(errors, []);
-    console.log(`PASS ${engine}: instant tooltips, non-truncated legends, request error/cache inspector, AA badges, and interactive credential peek`);
+    console.log(`PASS ${engine}: tooltips (hover + touch), Ranking 5-board/7-metric, Sessions + Raw Log, HTTP 504 fit, Quota Weekly toggle, AA contrast (light + dark), and credential peek`);
     await page.close();
   } finally {
     await browser.close();

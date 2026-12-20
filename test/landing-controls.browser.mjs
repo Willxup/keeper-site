@@ -20,17 +20,22 @@ for(const engine of ['chromium','webkit']){
    assert.equal(new URL(page.url()).searchParams.get('lang'),language);
    assert.equal(await page.evaluate(()=>localStorage.getItem('keeper-site-language')),language);
    const dimensions=await page.locator('.hero .hero-actions .button').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return{width:r.width,height:r.height,overflow:node.scrollWidth>node.clientWidth+1}}));
-   assert.equal(dimensions.length,2);
+   assert.equal(dimensions.length,3);
    assert.ok(dimensions.every(item=>Math.abs(item.width-dimensions[0].width)<1 && Math.abs(item.height-dimensions[0].height)<1));
-   assert.equal(await page.locator('.hero .hero-actions [aria-hidden],.open-preview,[data-open]').count(),0);
-   assert.equal(await page.locator('.hero .hero-actions a').nth(1).getAttribute('href'),'https://github.com/Willxup/cpa-usage-keeper');
+   assert.equal(await page.locator('.open-preview,[data-open]').count(),0);
+   assert.equal(await page.locator('.hero .hero-actions a').nth(1).getAttribute('href'),'https://willxup.github.io/cpa-usage-keeper/');
+   assert.match(await page.locator('.hero .hero-actions a').nth(1).getAttribute('title'),/keeper-demo/);
+   assert.equal(await page.locator('.hero .hero-actions a').nth(2).getAttribute('href'),'https://github.com/Willxup/cpa-usage-keeper');
    if(language==='en') assert.equal(await page.locator('.hero [data-t="start"]').textContent(),'Get Started');
    assert.ok(dimensions.every(item=>!item.overflow));
-   assert.equal(await page.locator('.install-choice').count(),5);
+   assert.equal(await page.locator('.install-choice').count(),6);
    assert.equal(await page.locator('.install-description,.deployment-intro,[data-t="startBody"]').count(),0);
-   assert.equal(await page.locator('.install-platform').count(),5);
+   assert.equal(await page.locator('.install-platform').count(),6);
    assert.ok((await page.locator('.install-choice').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height))).every(height=>height<=110));
-   assert.ok((await page.locator('.install-choice').evaluateAll(nodes=>nodes.map(node=>node.href))).every(url=>url.includes('#')&&(language==='en'||url.includes('README.zh.md'))));
+   assert.ok((await page.locator('.install-choice.guide-link').evaluateAll(nodes=>nodes.map(node=>node.href))).every(url=>url.includes('#')&&(language==='en'||url.includes('README.zh.md'))));
+   assert.equal(await page.locator('.install-choice').nth(5).getAttribute('href'),'https://github.com/Willxup/cpa-plugin-usage-keeper');
+   const footerSize = await page.locator('.footer-meta').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+   assert.ok(footerSize >= 11, `${engine}/${width}: footer font size stays >= 11px (${footerSize}px)`);
    if(language==='en') assert.match(await page.locator('[data-t="startTitle"]').textContent(),/Your History\./);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
@@ -43,7 +48,15 @@ for(const engine of ['chromium','webkit']){
   assert.equal(await page.locator('#language-menu').isVisible(),false);
   assert.equal(await page.locator('#language').evaluate(el=>el===document.activeElement),true);
   await page.locator('#language').click();await page.keyboard.press('Tab');
-  assert.equal(await page.locator('.repo-link').evaluate(el=>el===document.activeElement),true);
+  assert.equal(await page.locator('#theme-toggle').evaluate(el=>el===document.activeElement),true);
+  await page.locator('#theme-toggle').click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('keeper-site-theme')),'dark');
+  await page.reload();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','dark theme persists across reload');
+  await page.locator('#theme-toggle').click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),null);
   await page.locator('#language').click();await page.locator('.hero-logo').click();
   assert.equal(await page.locator('#language-menu').isVisible(),false);
   await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
@@ -55,7 +68,7 @@ for(const engine of ['chromium','webkit']){
   assert.equal(await page.locator('html').getAttribute('lang'),'zh-cn');
   assert.equal(await page.locator('#language-menu').isVisible(),false,'menu closes even if replaceState throws');
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${engine}/${width}: equal hero buttons, five documented deployments, title casing, localized custom language menu and keyboard/persistence`);
+  console.log(`PASS ${engine}/${width}: 3 equal hero buttons, 6 Bento deployments, dark theme persistence, footer >=11px, localized menu & keyboard`);
   await page.close();
  }}finally{await browser.close()}
 }
