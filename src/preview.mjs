@@ -34,8 +34,8 @@ function scatter(data, t) {
   const ttftX = xPos(data.p95TTFT);
   const latY = yPos(data.p95Latency);
   const ttftRight = ttftX < 300;
-  const plot = data.scatter.map(([x, y]) => `<circle cx="${xPos(x)}" cy="${yPos(y)}" r="4" fill="rgba(20,184,166,.52)" stroke="#0d9488" stroke-width="1"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
-  const refs = `<path data-scatter-ref="latency" d="M38 ${latY}H402" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5 4"/><text x="398" y="${latY - 6}" text-anchor="end" class="scatter-ref-label rose">p95 ${data.p95Latency}s</text><path data-scatter-ref="ttft" d="M${ttftX} 24V136" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ttftRight ? ttftX + 6 : ttftX - 6}" y="35" text-anchor="${ttftRight ? 'start' : 'end'}" class="scatter-ref-label sky">p95 TTFT ${data.p95TTFT}s</text>`;
+  const plot = data.scatter.map(([x, y]) => `<circle class="scatter-dot" cx="${xPos(x)}" cy="${yPos(y)}" r="3.2" fill="var(--scatter-dot)" stroke="none"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
+  const refs = `<path data-scatter-ref="latency" d="M38 ${latY}H402" stroke="var(--scatter-latency)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="398" y="${latY - 6}" text-anchor="end" class="scatter-ref-label rose">p95 ${data.p95Latency}s</text><path data-scatter-ref="ttft" d="M${ttftX} 24V136" stroke="var(--scatter-ttft)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ttftRight ? ttftX + 6 : ttftX - 6}" y="35" text-anchor="${ttftRight ? 'start' : 'end'}" class="scatter-ref-label sky">p95 TTFT ${data.p95TTFT}s</text>`;
   return svg(`${hGrid}${vGrid}${refs}${plot}<text x="38" y="14" class="plot-label">${t.duration}</text><text x="220" y="170" text-anchor="middle" class="plot-label">TTFT →</text>`, t.latency, '0 0 420 176');
 }
 function speeds(data, t, scope = 'stage') {
@@ -48,9 +48,9 @@ function speeds(data, t, scope = 'stage') {
     const p2 = +(recent / topTick * 100).toFixed(2);
     const left = Math.min(p1, p2), span = +(Math.abs(p2 - p1)).toFixed(2);
     const c = color(model.color);
-    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-top"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-readout"><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong></div></div><div class="speed-visual"><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-rail"></span><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div></div>`;
+    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${p2}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
   }).join('');
-  return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div></div>`;
+  return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span></span><div><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div><span></span></div></div>`;
 }
 function donut(data, t, selected, scope = 'analysis') {
   const total = sum(data.tokens), totalCost = sum(data.costs);
@@ -412,7 +412,7 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   let main, accent;
   switch (view) {
     case 'realtime':
-      main = realtimeHeader(t.latency, [{label:'TTFT',value:data.p95TTFT+'s',dot:'#0ea5e9'},{label:'p95',value:data.p95Latency+'s',sub:`· ${data.scatter.length}`,dot:'#fb7185'}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
+      main = realtimeHeader(t.latency, [{label:'TTFT',value:data.p95TTFT+'s',dot:'var(--scatter-ttft)'},{label:'p95',value:data.p95Latency+'s',sub:`· ${data.scatter.length}`,dot:'var(--scatter-latency)'}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
       accent = `<div class="demo-card-head"><div class="demo-card-heading">${t.speed}</div><div class="speed-legend" aria-hidden="true"><span><i></i>${t.speedEarlier}</span><span><i class="recent"></i>${t.speedRecent}</span></div></div>` + speeds(data,t,selection.scope || 'stage');
       break;
     case 'analysis': {

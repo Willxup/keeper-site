@@ -89,12 +89,12 @@ test('credentials expose three providers and quota history uses the actual per-p
     }
   }
 });
-test('both model-speed charts use the requested names, precision and pure dumbbell positions', () => {
+test('both model-speed charts use the requested names, precision and aligned dual-track bar and dumbbell positions', () => {
   for (const language of ['en','zh-cn','zh-tw']) {
     for (const markup of [renderPreview('realtime','day',language).accent,renderDetail('realtime','day',language)]) {
       for (const name of ['GPT 6 Astra','Claude Opus 5.5','Gemini 4 Carbon']) assert.ok(markup.includes(name));
       for (const speed of ['23.9','51.63','50.96']) assert.ok(markup.includes(`${speed} <small>t/s</small>`));
-      assert.doesNotMatch(markup, /speed-track/);
+      assert.match(markup, /speed-track/);
       const earliers = [...markup.matchAll(/speed-node earlier" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
       const recents = [...markup.matchAll(/speed-node recent" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
       assert.equal(earliers.length,3);
