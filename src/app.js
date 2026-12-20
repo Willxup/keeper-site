@@ -10,6 +10,16 @@ const languageTrigger = document.querySelector('#language');
 const languageMenu = document.querySelector('#language-menu');
 const languageOptions = [...languageMenu.querySelectorAll('[data-language]')];
 const themeToggle = document.querySelector('#theme-toggle');
+const demoWrap = document.querySelector('.demo-cta-wrap');
+const demoTrigger = document.querySelector('#demo-trigger');
+const demoPopover = document.querySelector('#demo-popover');
+const demoCopyButton = document.querySelector('#demo-copy');
+const demoCopyLabel = document.querySelector('#demo-copy-label');
+let demoPopoverPinned = false;
+let demoPointerActivating = false;
+let demoSuppressFocusOpen = false;
+let demoHoverTimer;
+let demoCopyTimer;
 let theme = 'light';
 const stage = document.querySelector('#screen');
 const tabTrack = document.querySelector('.view-tabs');
@@ -84,7 +94,8 @@ function setLanguage(value) {
   document.querySelector('.view-tabs').setAttribute('aria-label',text.navProduct);
   document.querySelector('#product').setAttribute('aria-label',text.navProduct);
   document.querySelector('.hero-scroll').setAttribute('aria-label',text.navProduct);
-  document.querySelector('.demo-cta')?.setAttribute('title',text.liveDemoHint);
+  demoPopover?.setAttribute('aria-label',text.liveDemo);
+  syncDemoCopyLabel();
   document.querySelector('#footer-author')?.setAttribute('aria-label',text.footerAuthorAria);
   updateThemeButton();
   document.querySelectorAll('.guide-link').forEach(link => {
@@ -269,8 +280,101 @@ languageMenu.addEventListener('keydown',event => {
   if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeLanguageMenu(true); }
   if (event.key === 'Tab') { event.preventDefault(); closeLanguageMenu(); (event.shiftKey ? languageTrigger : (themeToggle || document.querySelector('.repo-link'))).focus(); }
 });
+function syncDemoCopyLabel() {
+  if (!demoCopyButton || !demoCopyLabel) return;
+  const text = copy[language] || copy.en;
+  demoCopyLabel.textContent = demoCopyButton.dataset.copied === 'true' ? text.demoCopied : text.demoCopy;
+}
+function openDemoPopover(pinned = false) {
+  if (!demoPopover || !demoTrigger) return;
+  clearTimeout(demoHoverTimer);
+  demoPopover.hidden = false;
+  demoTrigger.setAttribute('aria-expanded','true');
+  if (pinned) demoPopoverPinned = true;
+}
+function closeDemoPopover(restoreFocus = false) {
+  if (!demoPopover || !demoTrigger) return;
+  clearTimeout(demoHoverTimer);
+  demoPopoverPinned = false;
+  if (!demoPopover.hidden) {
+    demoPopover.hidden = true;
+    demoTrigger.setAttribute('aria-expanded','false');
+  }
+  if (restoreFocus) {
+    demoSuppressFocusOpen = true;
+    demoTrigger.focus({preventScroll:true});
+    demoSuppressFocusOpen = false;
+  }
+}
+async function copyText(value) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch { /* 受限上下文退回选区复制。 */ }
+  }
+  try {
+    const field = document.createElement('textarea');
+    field.value = value;
+    field.setAttribute('readonly','');
+    field.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.append(field);
+    field.select();
+    const ok = document.execCommand('copy');
+    field.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+if (demoWrap && demoTrigger && demoPopover) {
+  const handleDemoEnter = event => {
+    if (event.pointerType !== 'touch') openDemoPopover(false);
+  };
+  demoWrap.addEventListener('pointerenter',handleDemoEnter);
+  demoTrigger.addEventListener('pointerenter',handleDemoEnter);
+  demoWrap.addEventListener('pointerleave',event => {
+    if (event.pointerType !== 'touch' && !demoPopoverPinned) {
+      clearTimeout(demoHoverTimer);
+      demoHoverTimer = setTimeout(() => closeDemoPopover(), 180);
+    }
+  });
+  demoTrigger.addEventListener('pointerdown',() => { demoPointerActivating = true; });
+  demoTrigger.addEventListener('focus',() => {
+    if (!demoPointerActivating && !demoSuppressFocusOpen) openDemoPopover(false);
+    demoPointerActivating = false;
+  });
+  demoTrigger.addEventListener('click',event => {
+    event.preventDefault();
+    demoPointerActivating = false;
+    if (!demoPopover.hidden && demoPopoverPinned) closeDemoPopover();
+    else openDemoPopover(true);
+  });
+  demoWrap.addEventListener('focusout',event => {
+    if (!demoWrap.contains(event.relatedTarget) && !demoPopoverPinned) closeDemoPopover();
+  });
+  demoCopyButton?.addEventListener('click',async () => {
+    await copyText(demoCopyButton.dataset.copyValue || 'keeper-demo');
+    demoCopyButton.dataset.copied = 'true';
+    syncDemoCopyLabel();
+    clearTimeout(demoCopyTimer);
+    demoCopyTimer = setTimeout(() => {
+      delete demoCopyButton.dataset.copied;
+      syncDemoCopyLabel();
+    }, 1800);
+  });
+  document.addEventListener('pointerup',() => { demoPointerActivating = false; });
+  document.addEventListener('pointercancel',() => { demoPointerActivating = false; });
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Escape' && !demoPopover.hidden) {
+      event.preventDefault();
+      closeDemoPopover(true);
+    }
+  });
+}
 document.addEventListener('pointerdown',event => {
   if (!event.target.closest('.language-switcher')) closeLanguageMenu();
+  if (!event.target.closest('.demo-cta-wrap')) closeDemoPopover();
 });
 document.addEventListener('focusin',event => {
   if (!event.target.closest('.language-switcher')) closeLanguageMenu();
