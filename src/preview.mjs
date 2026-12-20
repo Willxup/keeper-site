@@ -3,6 +3,15 @@ import previewCopy from './preview-copy.json' with { type: 'json' };
 import { providerBrandIcon, clientIcon, rankingClientMark, uiIcon } from './icons.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const numberFormatters = new Map();
+const formatNumber = (language, value) => {
+  let formatter = numberFormatters.get(language);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(language === 'zh-cn' ? 'zh-CN' : language === 'zh-tw' ? 'zh-TW' : 'en-US');
+    numberFormatters.set(language, formatter);
+  }
+  return formatter.format(value);
+};
 const sum = values => values.reduce((total, value) => total + value, 0);
 const median = values => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -174,7 +183,8 @@ export function quotaEfficiencyPoints(data) {
     return data.quotaTokens[bucket]*change;
   });
   const totalTokens = Math.round(sum(data.quotaTokens)*1e6);
-  const tokens = weights.map(value => Math.floor(value/sum(weights)*totalTokens));
+  const totalWeight = sum(weights);
+  const tokens = weights.map(value => Math.floor(value/totalWeight*totalTokens));
   tokens[tokens.length-1] += totalTokens-sum(tokens);
   const totalReqs = data.quotaRequests ? sum(data.quotaRequests) : 0;
   const reqWeights = data.quotaRequests ? observations.slice(1).map((remaining,index) => {
@@ -183,11 +193,13 @@ export function quotaEfficiencyPoints(data) {
     const bucket = Math.min(data.quotaRequests.length-1,Math.floor(progress*data.quotaRequests.length));
     return data.quotaRequests[bucket]*change;
   }) : weights;
-  const reqs = totalReqs ? reqWeights.map(value => Math.floor(value/sum(reqWeights)*totalReqs)) : weights.map(() => 0);
+  const totalReqWeight = totalReqs ? sum(reqWeights) : 0;
+  const reqs = totalReqs ? reqWeights.map(value => Math.floor(value/totalReqWeight*totalReqs)) : weights.map(() => 0);
   if (totalReqs) reqs[reqs.length-1] += totalReqs-sum(reqs);
   const costWeights = weights.map((value,index) => value*(1+.18*Math.sin(index*.45+1)));
   const costTotal = Math.round(data.quotaCost*100);
-  const exactCents = costWeights.map(value => value/sum(costWeights)*costTotal);
+  const totalCostWeight = sum(costWeights);
+  const exactCents = costWeights.map(value => value/totalCostWeight*costTotal);
   const cents = exactCents.map(Math.floor);
   const fractions = exactCents.map((value,index) => ({index,fraction:value-cents[index]})).sort((a,b) => b.fraction-a.fraction);
   for (let remainder = costTotal-sum(cents), index = 0; index < remainder; index++) cents[fractions[index].index]++;
@@ -196,9 +208,8 @@ export function quotaEfficiencyPoints(data) {
     return Array.from({length:change},(_,offset) => ({tokens:tokens[index]/change,cost:cents[index]/100/change,requests:reqs[index]/change,remaining:observations[index]-offset-1,direct:change===1}));
   });
 }
-function quotaCombo(data, t, scope = 'qh') {
+function quotaCombo(data, t, scope = 'qh', points = quotaEfficiencyPoints(data)) {
   const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
-  const points = quotaEfficiencyPoints(data);
   const tokenMax = Math.ceil(Math.max(1,...points.map(point => point.tokens))*1.12/100000)*100000;
   const costMax = Math.ceil(Math.max(.01,...points.map(point => point.cost))*1.12*10)/10;
   const barCount = Math.min(16,points.length);
@@ -408,7 +419,7 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   const t = previewCopy[language] || previewCopy.en;
   const selectedModel = selection.model ?? -1;
   const selectedRecord = Math.min(Math.max(selection.record ?? 0,0),data.events.length-1);
-  const number = value => new Intl.NumberFormat(language === 'zh-cn' ? 'zh-CN' : language === 'zh-tw' ? 'zh-TW' : 'en-US').format(value);
+  const number = value => formatNumber(language, value);
   let main, accent;
   switch (view) {
     case 'realtime':
@@ -464,7 +475,7 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
       const fullCost = (qData.quotaCost / consumed * 100).toFixed(2);
       const fullReqs = Math.round(totalQuotaReqs / consumed * 100);
       const switcher = `<div class="mini-switcher" role="group" aria-label="${escape(t.quotaTrend)}"><button type="button" data-quota-window="fiveHour" aria-pressed="${win === 'fiveHour'}">${t.window5h}</button><button type="button" data-quota-window="weekly" aria-pressed="${win === 'weekly'}">${t.windowWeekly}</button></div>`;
-      main = `<div class="demo-card-head"><div class="demo-card-heading">${t.quotaTrend}</div>${switcher}</div><div class="quota-chart-value"><div><strong>${endRem}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="blue">${medianTokens} · $${medianCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(qData,t,sc)}</div>` + quotaLegend(t);
+      main = `<div class="demo-card-head"><div class="demo-card-heading">${t.quotaTrend}</div>${switcher}</div><div class="quota-chart-value"><div><strong>${endRem}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="blue">${medianTokens} · $${medianCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(qData,t,sc,pts)}</div>` + quotaLegend(t);
       accent = header(t.cycleSummary, [{text: t.cycleInProgress, tone: 'blue'}, {text: `${consumed}% / 100%`}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(2)+'M','blue')}${metric(t.totalCost,'$'+qData.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${medianTokens} · $${medianCost}</strong><small>${number(medianReqs)} ${t.requests}</small></div><div class="cycle-efficiency-box estimate"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong><small>${number(fullReqs)} ${t.requests}</small></div></div>`;
       break;
     }
@@ -553,7 +564,7 @@ function subscriptionRoiCard(t, scope = 'ed-roi') {
 }
 export function renderDetail(view, period = 'day', language = 'en') {
   const t = previewCopy[language] || previewCopy.en;
-  const number = value => new Intl.NumberFormat(language === 'zh-cn' ? 'zh-CN' : language === 'zh-tw' ? 'zh-TW' : 'en-US').format(value);
+  const number = value => formatNumber(language, value);
   if (view === 'diagnostics') {
     return `<div class="detail-main">${tokenShareRibbons(t, 'detail-ts')}</div><div class="detail-accent">${tokenCompositionRing(t, number, 'detail-comp')}</div>`;
   }
@@ -562,8 +573,7 @@ export function renderDetail(view, period = 'day', language = 'en') {
     const pts = quotaEfficiencyPoints(qData);
     const medianTokens = compact(Math.round(median(pts.map(p => p.tokens))));
     const medianCost = median(pts.map(p => p.cost)).toFixed(2);
-    const endRem = qData.quotaObservations.at(-1);
-    const efficiency = header(t.quotaTrend, [{text: `Codex · ${t.window5h}`, tone: 'blue'}, {text: `${medianTokens} · $${medianCost} / 1%`}]) + `<div class="demo-plot quota-plot">${quotaCombo(qData, t, 'detail-roi-qh')}</div>` + quotaLegend(t);
+    const efficiency = header(t.quotaTrend, [{text: `Codex · ${t.window5h}`, tone: 'blue'}, {text: `${medianTokens} · $${medianCost} / 1%`}]) + `<div class="demo-plot quota-plot">${quotaCombo(qData, t, 'detail-roi-qh', pts)}</div>` + quotaLegend(t);
     return `<div class="detail-main">${subscriptionRoiCard(t, 'detail-roi')}</div><div class="detail-accent">${efficiency}</div>`;
   }
   const cards = renderPreview(view,period,language,{scope:'detail-'+view});
