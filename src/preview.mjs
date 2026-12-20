@@ -116,19 +116,27 @@ function requestInspector(event, t, number, scope = 'req') {
   const outWidth = Math.max(4, +(100 - cachedWidth - uncachedWidth).toFixed(1));
   return `${banner}${stats}<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${cachePct}%</strong></span><span>↑ ${number(event.input)} · ↓ ${number(event.output)} · $${event.cost.toFixed(4)}</span></div><div class="inspector-cache-bar" aria-hidden="true"><i class="seg-cached" style="width:${cachedWidth}%"></i><i class="seg-input" style="width:${uncachedWidth}%"></i><i class="seg-output" style="width:${outWidth}%"></i></div></div>`;
 }
-function credential(item, t, data, scope = 'cred') {
-  const bar = (label, value, reset) => `<div class="quota-meter"><div><span>${label}</span><span class="quota-meter-right">${reset ? `<small>${reset}</small>` : ''}<strong>${value}%</strong></span></div><div class="quota-track"><i style="width:${value}%;background:${value < 50 ? '#f59e0b' : '#10b981'}"></i></div></div>`;
-  const cells = Array.from({length: 20}, (_, idx) => `<i class="${idx === item.quietSlot ? 'quiet' : 'ok'}"></i>`).join('');
-  const health = `<div class="cred-health-strip" aria-label="5h ${item.health}%"><span class="cred-health-window">5h</span><div class="cred-health-cells" aria-hidden="true">${cells}</div><strong>${item.health.toFixed(1)}%</strong></div>`;
+function credential(item, t, number, scope = 'cred') {
+  const toneFor = value => value >= 50 ? 'ok' : value >= 20 ? 'warn' : 'danger';
+  const bar = (label, value, reset, tokens, cost) => {
+    const tone = toneFor(value);
+    return `<div class="quota-meter"><div><span>${label}</span><span class="quota-meter-right"><strong data-tone="${tone}">${value}%</strong></span></div><div class="quota-track"><i data-tone="${tone}" style="width:${value}%"></i></div><div class="quota-meter-meta"><span>${tokens.toFixed(2)}M · $${cost.toFixed(2)}</span><span>${reset}</span></div></div>`;
+  };
+  const stats = `<div class="cred-metrics"><div><span>${t.requests}</span><strong>${compact(item.requests)}</strong></div><div><span>${t.successRate}</span><strong>${item.successRate.toFixed(2)}%</strong></div><div><span>Tokens</span><strong>${compact(item.tokens)}</strong></div><div><span>${t.tokenCache}</span><strong>${item.cache.toFixed(1)}%</strong></div></div>`;
+  const buckets = item.healthBuckets || Array.from({length: 30}, (_, idx) => idx === item.quietSlot ? 'quiet' : 'ok');
+  const cells = buckets.map(state => `<i class="${state}"></i>`).join('');
+  const health = `<div class="cred-health-strip" aria-label="5h ${item.health}%"><div class="cred-health-head"><span class="cred-health-window">5h · ${number(item.health5hRequests)} ${t.requests}</span><strong>${item.health.toFixed(1)}%</strong></div><div class="cred-health-cells" aria-hidden="true">${cells}</div></div>`;
   const meters = item.groups
-    ? item.groups.map(group => bar(t[group.label], group.remaining, group.reset)).join('')
-    : bar(t.fiveHour, item.remaining, item.reset5h) + bar(t.weekly, item.weekly, item.resetWeek);
-  const footer = item.cache ? `<div class="cred-footer"><span>${uiIcon('cache')} ${t.tokenCache} <strong>${item.cache}%</strong></span><span>${sum(data.quotaTokens).toFixed(2)}M · $${data.quotaCost.toFixed(2)}</span></div>` : '';
-  return `<div class="credential-title"><div class="credential-brand">${providerBrandIcon(item.provider, item.name, `${scope}-${item.provider}`)}<strong>${item.name}</strong><span class="meta-pill" data-tone="${item.planTone}">${item.plan}</span><span class="meta-pill" data-tone="purple">• ${item.priority}</span></div><div class="credential-state"><span class="status-pill ok">${t.healthy}</span><span class="cred-toggle" aria-hidden="true"><i></i></span></div></div>${health}${meters}${footer}`;
+    ? item.groups.map(group => bar(t[group.label], group.remaining, group.reset, group.tokens, group.cost)).join('')
+    : bar(t.window5h, item.remaining, item.reset5h, item.window5hTokens, item.window5hCost) + bar(t.windowWeekly, item.weekly, item.resetWeek, item.windowWeekTokens, item.windowWeekCost);
+  const daysPct = Math.max(8, Math.min(100, Math.round(item.subscriptionDaysLeft / item.subscriptionCycleDays * 100)));
+  const subLabel = t.daysLeft.replace('{n}', item.subscriptionDaysLeft);
+  const footer = `<div class="cred-footer"><span class="sub-countdown">${uiIcon('clock')}<span>${subLabel}</span><span class="sub-progress" aria-hidden="true"><i style="width:${daysPct}%"></i></span></span><span class="cred-actions" aria-hidden="true"><span>${uiIcon('edit')}</span><span>${uiIcon('reset')}</span><span>${uiIcon('refresh')}</span></span></div>`;
+  return `<div class="credential-title"><div class="credential-brand">${providerBrandIcon(item.provider, item.name, `${scope}-${item.provider}`)}<strong>${item.name}</strong><span class="plan-badge" data-tone="${item.planTone}">${item.plan}</span><span class="meta-pill" data-tone="purple">• ${item.priority}</span></div><div class="credential-state"><span class="cred-toggle" aria-hidden="true"><i></i></span></div></div>${stats}${health}<div class="cred-quota-grid">${meters}</div>${footer}`;
 }
 // 与 Keeper 配额历史一致：每 1% 配额的 Token 柱、费用虚线、剩余比例折线。
 export function quotaEfficiencyPoints(data) {
-  // 观测点与按时间汇总的采样分开：只有明确缺失的观测区间才均摊成黄色柱。
+  // 观测点与按时间汇总的采样分开：只有明确缺失的观测区间才均摊成青色柱。
   const observations = data.quotaObservations;
   const consumed = observations[0]-observations.at(-1);
   const weights = observations.slice(1).map((remaining,index) => {
@@ -140,6 +148,15 @@ export function quotaEfficiencyPoints(data) {
   const totalTokens = Math.round(sum(data.quotaTokens)*1e6);
   const tokens = weights.map(value => Math.floor(value/sum(weights)*totalTokens));
   tokens[tokens.length-1] += totalTokens-sum(tokens);
+  const totalReqs = data.quotaRequests ? sum(data.quotaRequests) : 0;
+  const reqWeights = data.quotaRequests ? observations.slice(1).map((remaining,index) => {
+    const change = observations[index]-remaining;
+    const progress = (observations[0]-(observations[index]+remaining)/2)/consumed;
+    const bucket = Math.min(data.quotaRequests.length-1,Math.floor(progress*data.quotaRequests.length));
+    return data.quotaRequests[bucket]*change;
+  }) : weights;
+  const reqs = totalReqs ? reqWeights.map(value => Math.floor(value/sum(reqWeights)*totalReqs)) : weights.map(() => 0);
+  if (totalReqs) reqs[reqs.length-1] += totalReqs-sum(reqs);
   const costWeights = weights.map((value,index) => value*(1+.18*Math.sin(index*.45+1)));
   const costTotal = Math.round(data.quotaCost*100);
   const exactCents = costWeights.map(value => value/sum(costWeights)*costTotal);
@@ -148,10 +165,11 @@ export function quotaEfficiencyPoints(data) {
   for (let remainder = costTotal-sum(cents), index = 0; index < remainder; index++) cents[fractions[index].index]++;
   return weights.flatMap((_,index) => {
     const change = observations[index]-observations[index+1];
-    return Array.from({length:change},(_,offset) => ({tokens:tokens[index]/change,cost:cents[index]/100/change,remaining:observations[index]-offset-1,direct:change===1}));
+    return Array.from({length:change},(_,offset) => ({tokens:tokens[index]/change,cost:cents[index]/100/change,requests:reqs[index]/change,remaining:observations[index]-offset-1,direct:change===1}));
   });
 }
-function quotaCombo(data,t) {
+function quotaCombo(data, t, scope = 'qh') {
+  const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
   const points = quotaEfficiencyPoints(data);
   const tokenMax = Math.ceil(Math.max(1,...points.map(point => point.tokens))*1.12/100000)*100000;
   const costMax = Math.ceil(Math.max(.01,...points.map(point => point.cost))*1.12*10)/10;
@@ -172,16 +190,18 @@ function quotaCombo(data,t) {
   const step = 298/displayedPoints.length;
   const x = index => 42+(index+.5)*step;
   const barWidth = step*.62;
+  const defs = `<defs><linearGradient id="qd-${safeId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93c5fd"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient><linearGradient id="qa-${safeId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5eead4"/><stop offset="100%" stop-color="#0d9488"/></linearGradient><linearGradient id="qr-${safeId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(100,116,139,.14)"/><stop offset="100%" stop-color="rgba(148,163,184,0)"/></linearGradient></defs>`;
   const bars = displayedPoints.map((point,index) => {
     const height = point.tokens/tokenMax*88;
-    const color = point.direct ? '#2563eb' : '#d97706';
-    const fill = point.direct ? '#93c5fd' : '#fde68a';
-    return `<rect data-quota-series="tokens" data-observation="${point.direct ? 'direct' : 'averaged'}" x="${x(index)-barWidth/2}" y="${130-height}" width="${barWidth}" height="${height}" rx="1" fill="${fill}" stroke="${color}" stroke-width=".5"><title>${point.direct ? t.quotaDirect : t.quotaAveraged} · ${compact(point.tokens)} Token/1% · $${point.cost.toFixed(2)}/1% · ${point.remaining}%</title></rect>`;
+    const fill = point.direct ? `url(#qd-${safeId})` : `url(#qa-${safeId})`;
+    const reqInfo = point.requests ? ` · ${Math.round(point.requests)} ${t.requests}` : '';
+    return `<rect data-quota-series="tokens" data-observation="${point.direct ? 'direct' : 'averaged'}" x="${x(index)-barWidth/2}" y="${130-height}" width="${barWidth}" height="${height}" rx="2" fill="${fill}"><title>${point.direct ? t.quotaDirect : t.quotaAveraged} · ${compact(point.tokens)} Token/1%${reqInfo} · $${point.cost.toFixed(2)}/1% · ${point.remaining}%</title></rect>`;
   }).join('');
   const costs = smoothCurve(displayedPoints.map((point,index) => [x(index),130-point.cost/costMax*88]));
   const startRemaining = data.quotaObservations[0], endRemaining = data.quotaObservations.at(-1);
   const remaining = `M38 ${(130-startRemaining/100*110).toFixed(2)} ` + displayedPoints.map((point,index) => `L${x(index).toFixed(2)} ${(130-point.remaining/100*110).toFixed(2)}`).join(' ') + ` L382 ${(130-endRemaining/100*110).toFixed(2)}`;
-  const chart = svg(`${bars}<path data-quota-series="cost" d="${costs}" fill="none" stroke="#ff5a40" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><path data-quota-series="remaining" data-start="${startRemaining}" data-end="${endRemaining}" d="${remaining}" fill="none" stroke="rgba(120,113,108,.68)" stroke-width="2" vector-effect="non-scaling-stroke"/>`,t.quotaTrend,'38 20 344 110').replace('<svg ','<svg preserveAspectRatio="none" ');
+  const remainingArea = `${remaining} L382 130 L38 130 Z`;
+  const chart = svg(`${defs}<path data-quota-series="remaining-area" d="${remainingArea}" fill="url(#qr-${safeId})"/>${bars}<path data-quota-series="cost" d="${costs}" fill="none" stroke="var(--quota-cost-stroke,#d97706)" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><path data-quota-series="remaining" data-start="${startRemaining}" data-end="${endRemaining}" d="${remaining}" fill="none" stroke="var(--quota-rem-stroke,rgba(100,116,139,.72))" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`,t.quotaTrend,'38 20 344 110').replace('<svg ','<svg preserveAspectRatio="none" ');
   return `<div class="quota-combo"><div class="quota-combo-body">${chart}<div class="quota-remaining-labels"><span style="top:${100-startRemaining}%">${startRemaining}%</span><span style="top:${100-endRemaining}%">${endRemaining}%</span></div></div></div>`;
 }
 function quotaLegend(t) {
@@ -274,18 +294,27 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
     }
     case 'credentials': {
       const sc = selection.scope || 'stage';
-      return {main:credential(demo.credentials[0],t,data,sc),accent:credential(demo.credentials[1],t,data,sc),third:credential(demo.credentials[2],t,data,sc)};
+      return {main:credential(demo.credentials[0],t,number,sc),accent:credential(demo.credentials[1],t,number,sc),third:credential(demo.credentials[2],t,number,sc)};
     }
     case 'quota-history': {
-      const consumed = data.quota[0] - data.quota.at(-1);
-      const totalQuotaTokens = sum(data.quotaTokens);
-      const pts = quotaEfficiencyPoints(data);
+      const win = selection.quotaWindow === 'weekly' ? 'weekly' : 'fiveHour';
+      const qData = period === 'day' && demo.quotaHistory?.[win] ? demo.quotaHistory[win] : data;
+      const sc = `${selection.scope || 'stage'}-${win}`;
+      const startRem = qData.quotaObservations[0];
+      const endRem = qData.quotaObservations.at(-1);
+      const consumed = startRem - endRem;
+      const totalQuotaTokens = sum(qData.quotaTokens);
+      const totalQuotaReqs = qData.quotaRequests ? sum(qData.quotaRequests) : 0;
+      const pts = quotaEfficiencyPoints(qData);
       const medianTokens = compact(Math.round(median(pts.map(p => p.tokens))));
       const medianCost = median(pts.map(p => p.cost)).toFixed(2);
+      const medianReqs = Math.round(median(pts.map(p => p.requests)));
       const fullTokens = (totalQuotaTokens / consumed * 100).toFixed(2) + 'M';
-      const fullCost = (data.quotaCost / consumed * 100).toFixed(2);
-      main = header(t.quotaTrend, [{text: t.cycleInProgress, tone: 'blue'}, {text: t.fiveHour}]) + `<div class="quota-chart-value"><div><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="orange">${medianTokens} · $${medianCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
-      accent = header(t.cycleSummary, [{text: `${consumed}% / 100%`, tone: 'blue'}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(2)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${medianTokens} · $${medianCost}</strong></div><div class="cycle-efficiency-box"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong></div></div>`;
+      const fullCost = (qData.quotaCost / consumed * 100).toFixed(2);
+      const fullReqs = Math.round(totalQuotaReqs / consumed * 100);
+      const switcher = `<div class="mini-switcher" role="group" aria-label="${escape(t.quotaTrend)}"><button type="button" data-quota-window="fiveHour" aria-pressed="${win === 'fiveHour'}">${t.window5h}</button><button type="button" data-quota-window="weekly" aria-pressed="${win === 'weekly'}">${t.windowWeekly}</button></div>`;
+      main = `<div class="demo-card-head"><div class="demo-card-heading">${t.quotaTrend}</div>${switcher}</div><div class="quota-chart-value"><div><strong>${endRem}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="blue">${medianTokens} · $${medianCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(qData,t,sc)}</div>` + quotaLegend(t);
+      accent = header(t.cycleSummary, [{text: t.cycleInProgress, tone: 'blue'}, {text: `${consumed}% / 100%`}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(2)+'M','blue')}${metric(t.totalCost,'$'+qData.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${medianTokens} · $${medianCost}</strong><small>${number(medianReqs)} ${t.requests}</small></div><div class="cycle-efficiency-box estimate"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong><small>${number(fullReqs)} ${t.requests}</small></div></div>`;
       break;
     }
     default: {

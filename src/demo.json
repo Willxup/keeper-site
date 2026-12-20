@@ -5,10 +5,26 @@
     {"name":"Gemini 4 Carbon","provider":"gemini","color":"teal","speedDecimals":2}
   ],
   "credentials":[
-    {"name":"Codex","provider":"codex","plan":"Pro 20x","planTone":"gold","priority":"P1","health":99.8,"quietSlot":6,"remaining":41,"reset5h":"2h 14m","weekly":68,"resetWeek":"4d 18h","cache":94.8,"color":"blue"},
-    {"name":"Claude","provider":"claude","plan":"Max 5x","planTone":"purple","priority":"P1","health":99.9,"quietSlot":13,"remaining":72,"reset5h":"3h 42m","weekly":84,"resetWeek":"5d 06h","color":"purple"},
-    {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","priority":"P2","health":99.5,"quietSlot":9,"groups":[{"label":"groupGemini","remaining":86,"reset":"4h 25m"},{"label":"groupClaudeGPT","remaining":74,"reset":"4h 25m"}],"color":"teal"}
+    {"name":"Codex","provider":"codex","plan":"Pro 20x","planTone":"enterprise","priority":"P1","requests":41200,"successRate":99.76,"tokens":315180000,"cache":95.4,"health":99.8,"health5hRequests":4820,"health5hFailed":10,"quietSlot":6,"healthBuckets":["ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","warn","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"],"remaining":41,"reset5h":"2h 14m","window5hTokens":7.01,"window5hCost":8.92,"weekly":68,"resetWeek":"4d 18h","windowWeekTokens":70.4,"windowWeekCost":76.8,"subscriptionDaysLeft":18,"subscriptionCycleDays":30,"color":"blue"},
+    {"name":"Claude","provider":"claude","plan":"Max 5x","planTone":"gold","priority":"P1","requests":31480,"successRate":99.84,"tokens":231400000,"cache":95.1,"health":99.9,"health5hRequests":3640,"health5hFailed":4,"quietSlot":13,"healthBuckets":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","ok"],"remaining":72,"reset5h":"3h 42m","window5hTokens":4.82,"window5hCost":8.64,"weekly":84,"resetWeek":"5d 06h","windowWeekTokens":15.84,"windowWeekCost":24.0,"subscriptionDaysLeft":11,"subscriptionCycleDays":30,"color":"purple"},
+    {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","priority":"P2","requests":20100,"successRate":99.54,"tokens":142840000,"cache":93.0,"health":99.5,"health5hRequests":2410,"health5hFailed":12,"quietSlot":9,"healthBuckets":["ok","ok","ok","ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","warn","ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","warn","ok","ok","ok"],"groups":[{"label":"groupGemini","remaining":86,"reset":"4h 25m","tokens":3.12,"cost":3.68},{"label":"groupClaudeGPT","remaining":74,"reset":"4h 25m","tokens":4.96,"cost":6.42}],"subscriptionDaysLeft":24,"subscriptionCycleDays":30,"color":"teal"}
   ],
+  "quotaHistory": {
+    "fiveHour": {
+      "remaining":41,"reset":"2h 14m",
+      "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,81,80,79,78,77,76,75,74,73,72,71,70,69,68,67,66,65,64,63,62,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41],
+      "quotaTokens":[0.22,0.18,0.54,0.62,0.33,0.76,0.47,0.52,0.91,0.64,0.88,0.94],
+      "quotaRequests":[34,28,82,94,50,116,72,78,138,98,132,140],
+      "quotaCost":8.92
+    },
+    "weekly": {
+      "remaining":68,"reset":"4d 18h",
+      "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,86,85,84,83,82,81,80,79,78,77,74,73,72,71,70,69,68],
+      "quotaTokens":[6.8,8.2,9.4,7.6,10.2,8.8,9.6,9.8],
+      "quotaRequests":[900,1080,1240,1000,1340,1160,1260,1300],
+      "quotaCost":76.80
+    }
+  },
   "day": {
     "requests":[3140,2690,2020,3960,6810,8380,7410,10320,9280,11670,14440,12660],
     "tokens":[315180000,231400000,142840000],
@@ -25,6 +41,7 @@
     "quota":[100,97,92,87,81,76,70,64,58,52,46,41],
     "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,81,80,79,78,77,76,75,74,73,72,71,70,69,68,67,66,65,64,63,62,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41],
     "quotaTokens":[0.22,0.18,0.54,0.62,0.33,0.76,0.47,0.52,0.91,0.64,0.88,0.94],
+    "quotaRequests":[34,28,82,94,50,116,72,78,138,98,132,140],
     "quotaCost":8.92,
     "events":[
       {"time":"14:32:08","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":2480,"input":2330,"cached":2200,"output":150,"speed":24.0,"cost":0.0038,"code":200,"latency":6.25,"ttft":0.62,"ok":true},
@@ -49,6 +66,7 @@
     "quota":[100,93,86,75,65,53,41],
     "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,81,80,79,78,77,76,75,74,73,72,71,70,69,68,67,66,65,64,63,62,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41],
     "quotaTokens":[2.3,3.2,4.1,5.2,4.6,6.4,7.8],
+    "quotaRequests":[310,432,554,702,620,864,1054],
     "quotaCost":42.86,
     "events":[
       {"time":"11/15 16:42","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":8490,"input":8080,"cached":7720,"output":410,"speed":51.6,"cost":0.0196,"code":200,"latency":7.94,"ttft":0.54,"ok":true},

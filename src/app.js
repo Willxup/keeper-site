@@ -4,7 +4,7 @@ const views = ['overview', 'realtime', 'analysis', 'request-events', 'credential
 let language = 'en';
 let currentView = 'overview';
 const period = 'day';
-const selection = { model: -1, record: 0, hiddenTokens: [] };
+const selection = { model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour' };
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const languageTrigger = document.querySelector('#language');
 const languageMenu = document.querySelector('#language-menu');
@@ -91,7 +91,7 @@ function stabilizeStage(force = false) {
   stage.parentElement.append(probe);
   let height = 0;
   try {
-    const probeSelection = {model: -1, record: 0, hiddenTokens: [], scope: 'probe'};
+    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', scope: 'probe'};
     for (const view of views) {
       const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
@@ -176,7 +176,7 @@ tabs.forEach((tab,index) => {
 });
 // 使用固定演示数据；仅切换模型和请求选区，不模拟后台筛选。
 document.addEventListener('click',event => {
-  const target = event.target.closest('[data-model],[data-record],[data-token-series]');
+  const target = event.target.closest('[data-model],[data-record],[data-token-series],[data-quota-window]');
   if (!target) return;
   const scope = '#preview-main';
   let attribute;
@@ -186,6 +186,7 @@ document.addEventListener('click',event => {
     attribute = 'data-token-series';
   }
   else if (target.dataset.model !== undefined) { const model = Number(target.dataset.model); selection.model = selection.model === model ? -1 : model; attribute = 'data-model'; }
+  else if (target.dataset.quotaWindow !== undefined) { selection.quotaWindow = target.dataset.quotaWindow; attribute = 'data-quota-window'; }
   else { selection.record = Number(target.dataset.record); attribute = 'data-record'; }
   const value = target.getAttribute(attribute);
   renderDemo();

@@ -148,16 +148,32 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(reqFail.accent, /HTTP 504/);
     const creds = renderPreview('credentials','day',language);
     assert.match(creds.main, /data-provider="codex"/);
-    assert.match(creds.main, /Pro 20x/);
+    assert.match(creds.main, /plan-badge" data-tone="enterprise">Pro 20x/);
+    assert.match(creds.main, /cred-metrics/);
     assert.match(creds.main, /cred-health-strip/);
+    assert.equal((creds.main.match(/<i class="(?:ok|warn|fail|quiet)"><\/i>/g) || []).length, 30);
+    assert.doesNotMatch(creds.main, /status-pill ok/);
+    assert.match(creds.main, /sub-countdown/);
     assert.match(creds.accent, /data-provider="claude"/);
+    assert.match(creds.accent, /plan-badge" data-tone="gold">Max 5x/);
     assert.match(creds.third, /data-provider="antigravity"/);
+    assert.match(creds.third, /plan-badge" data-tone="blue">Pro/);
     const quota = renderPreview('quota-history','day',language);
-    assert.match(quota.main, new RegExp(copy[language].fiveHour.replace('/', '\\/')));
+    assert.match(quota.main, /data-quota-window="fiveHour" aria-pressed="true"/);
+    assert.match(quota.main, /data-quota-window="weekly" aria-pressed="false"/);
+    assert.match(quota.main, /#5eead4/);
+    assert.match(quota.main, /data-quota-series="remaining-area"/);
     assert.match(quota.accent, /7\.01M/);
     assert.match(quota.accent, /111\.66K/);
     assert.match(quota.accent, /cycle-efficiency-grid/);
     assert.match(quota.accent, /11\.88M/);
+    assert.match(quota.accent, /1,800/);
+    const quotaWeekly = renderPreview('quota-history','day',language,{quotaWindow:'weekly'});
+    assert.match(quotaWeekly.main, /data-quota-window="weekly" aria-pressed="true"/);
+    assert.match(quotaWeekly.main, /data-end="68"/);
+    assert.match(quotaWeekly.accent, /70\.40M/);
+    assert.match(quotaWeekly.accent, /220\.00M/);
+    assert.match(quotaWeekly.accent, /29,000/);
   }
 });
 test('time ranges and record/model selection change the rendered data', () => {
