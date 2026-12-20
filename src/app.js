@@ -319,23 +319,31 @@ function initChartTooltips() {
     const top = y - h - 14 >= pad ? y - h - 14 : Math.min(innerHeight - h - pad, y + 18);
     tip.style.transform = `translate3d(${Math.round(left)}px,${Math.round(top)}px,0)`;
   };
-  document.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch') return;
-    const match = extractTip(event.target);
-    if (!match) { if (activeTarget) hideChartTooltip(); return; }
+  const showTip = (match, x, y) => {
     if (activeTarget !== match.el) {
       activeTarget = match.el;
       const parts = match.text.split(' · ');
       tip.innerHTML = parts.map((part, idx) => idx === 0 ? `<strong>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</strong>` : `<span>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>`).join('<i aria-hidden="true">·</i>');
       tip.hidden = false;
     }
-    placeTip(event.clientX, event.clientY);
+    placeTip(x, y);
+  };
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    const match = extractTip(event.target);
+    if (!match) { if (activeTarget) hideChartTooltip(); return; }
+    showTip(match, event.clientX, event.clientY);
   }, {passive: true});
   window.addEventListener('scroll', hideChartTooltip, {passive: true});
   window.addEventListener('blur', hideChartTooltip);
   document.documentElement.addEventListener('pointerleave', hideChartTooltip);
   document.addEventListener('pointerout', event => { if (!event.relatedTarget) hideChartTooltip(); });
-  document.addEventListener('pointerdown', event => { if (event.pointerType === 'touch') hideChartTooltip(); }, {passive: true});
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') return;
+    const match = extractTip(event.target);
+    if (!match || (activeTarget === match.el && !tip.hidden)) { hideChartTooltip(); return; }
+    showTip(match, event.clientX, event.clientY);
+  }, {passive: true});
   document.addEventListener('keydown', event => { if (event.key === 'Escape') hideChartTooltip(); });
 }
 initChartTooltips();

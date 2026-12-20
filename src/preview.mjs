@@ -10,6 +10,12 @@ const median = values => {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 const compact = value => value >= 1e9 ? (value / 1e9).toFixed(2) + 'B' : value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : value >= 1e3 ? (value / 1e3).toFixed(2) + 'K' : String(value);
+const compactAxis = value => {
+  if (value === 0) return '0';
+  const format = (num, unit) => `${Number(num.toFixed(1))}${unit}`;
+  return value >= 1e9 ? format(value / 1e9, 'B') : value >= 1e6 ? format(value / 1e6, 'M') : value >= 1e3 ? format(value / 1e3, 'K') : String(Math.round(value));
+};
+const realtimeHeader = (title, metrics) => `<div class="demo-card-head"><div class="demo-card-heading">${title}</div><div class="realtime-metrics">${metrics.map(m => `<div class="realtime-metric"><span class="realtime-metric-label"><i class="realtime-metric-dot" style="background:${m.dot}"></i>${m.label}</span><span class="realtime-metric-value">${m.value}${m.sub ? `<small>${m.sub}</small>` : ''}</span></div>`).join('')}</div></div>`;
 const color = name => `var(--demo-${name})`;
 const svg = (body, label, viewBox = '0 0 400 140') => `<svg viewBox="${viewBox}" role="img" aria-label="${escape(label)}">${body}</svg>`;
 const pill = (text, tone = 'neutral') => `<span class="meta-pill" data-tone="${tone}">${text}</span>`;
@@ -22,14 +28,15 @@ const header = (title, meta = '', tint = 'neutral') => {
 const metric = (label, value, tint = '') => `<div class="mini-metric"><span>${label}</span><strong${tint ? ` style="color:${color(tint)}"` : ''}>${value}</strong></div>`;
 function scatter(data, t) {
   const xPos = v => +(38 + Math.min(4, v) / 4 * 364).toFixed(1);
-  const yPos = v => +(132 - Math.min(12, v) / 12 * 110).toFixed(1);
+  const yPos = v => +(136 - Math.min(12, v) / 12 * 110).toFixed(1);
   const hGrid = [0, 4, 8, 12].map(sec => `<path d="M38 ${yPos(sec)}H402" class="plot-grid"/><text x="32" y="${yPos(sec) + 3.5}" text-anchor="end" class="plot-label">${sec}s</text>`).join('');
-  const vGrid = [0, 1, 2, 3, 4].map(sec => `<path d="M${xPos(sec)} 22V132" class="plot-grid plot-grid-v"/><text x="${xPos(sec)}" y="147" text-anchor="middle" class="plot-label">${sec}s</text>`).join('');
+  const vGrid = [0, 1, 2, 3, 4].map(sec => `<path d="M${xPos(sec)} 26V136" class="plot-grid plot-grid-v"/><text x="${xPos(sec)}" y="152" text-anchor="middle" class="plot-label">${sec}s</text>`).join('');
   const ttftX = xPos(data.p95TTFT);
   const latY = yPos(data.p95Latency);
+  const ttftRight = ttftX < 300;
   const plot = data.scatter.map(([x, y]) => `<circle cx="${xPos(x)}" cy="${yPos(y)}" r="4" fill="rgba(20,184,166,.52)" stroke="#0d9488" stroke-width="1"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
-  const refs = `<path data-scatter-ref="latency" d="M38 ${latY}H402" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5 4"/><text x="398" y="${latY - 5}" text-anchor="end" class="scatter-ref-label rose">p95 ${data.p95Latency}s</text><path data-scatter-ref="ttft" d="M${ttftX} 18V132" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ttftX - 5}" y="15" text-anchor="end" class="scatter-ref-label sky">p95 TTFT ${data.p95TTFT}s</text>`;
-  return svg(`${hGrid}${vGrid}${refs}${plot}<text x="38" y="13" class="plot-label">${t.duration}</text><text x="220" y="160" text-anchor="middle" class="plot-label">TTFT →</text>`, t.latency, '0 0 420 164');
+  const refs = `<path data-scatter-ref="latency" d="M38 ${latY}H402" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5 4"/><text x="398" y="${latY - 6}" text-anchor="end" class="scatter-ref-label rose">p95 ${data.p95Latency}s</text><path data-scatter-ref="ttft" d="M${ttftX} 24V136" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ttftRight ? ttftX + 6 : ttftX - 6}" y="35" text-anchor="${ttftRight ? 'start' : 'end'}" class="scatter-ref-label sky">p95 TTFT ${data.p95TTFT}s</text>`;
+  return svg(`${hGrid}${vGrid}${refs}${plot}<text x="38" y="14" class="plot-label">${t.duration}</text><text x="220" y="170" text-anchor="middle" class="plot-label">TTFT →</text>`, t.latency, '0 0 420 176');
 }
 function speeds(data, t, scope = 'stage') {
   const rawMax = Math.max(1, ...data.speeds, ...(data.speedEarlier || []));
@@ -41,9 +48,9 @@ function speeds(data, t, scope = 'stage') {
     const p2 = +(recent / topTick * 100).toFixed(2);
     const left = Math.min(p1, p2), span = +(Math.abs(p2 - p1)).toFixed(2);
     const c = color(model.color);
-    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${p2}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
+    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-top"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-readout"><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong></div></div><div class="speed-visual"><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-rail"></span><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div></div>`;
   }).join('');
-  return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span></span><div><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div><span></span></div></div>`;
+  return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div></div>`;
 }
 function donut(data, t, selected, scope = 'analysis') {
   const total = sum(data.tokens), totalCost = sum(data.costs);
@@ -182,7 +189,7 @@ function quotaLegend(t) {
 }
 // Keeper UsageComparisonCharts 的原始堆叠面积配色；图形与图例共用同一组系列。
 const tokenColors = ['#cfe3fc','#387ff5','#234f91'];
-const tokenStrokes = ['#93c5fd','#2563eb','#173768'];
+const tokenStrokes = ['#3b82f6','#2563eb','#173768'];
 export function buildTokenSeries(data) {
   return data.tokens.map((total,model) => {
     const weights = data.requests.map((value,index) => value*(1+.32*Math.sin(index*.8+model*1.9)));
@@ -208,7 +215,8 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
   const rawPeak = Math.max(0,...data.requests.map((_,index) => sum(visible.map(values => values[index]))));
   const peak = rawPeak > 0 ? rawPeak : Math.max(1,...data.requests.map((_,index) => sum(series.map(values => values[index]))));
   const scale = 10**Math.floor(Math.log10(peak));
-  const ceiling = Math.ceil(peak*1.08/scale)*scale;
+  const step = scale / 5;
+  const ceiling = Math.ceil(peak*1.08/step)*step;
   let lower = data.requests.map(() => 0);
   const project = values => values.map((value,index) => [index/(values.length-1)*800,240-value/ceiling*240]);
   const areas = visible.map((values,index) => {
@@ -220,8 +228,8 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
   }).join('');
   const gridLines = [0,60,120,180,240].map(y => `<path d="M0 ${y}H800" class="plot-grid" vector-effect="non-scaling-stroke"/>`).join('');
   const labels = (period === 'week' ? [[0, t.axisWeekStart], [1, t.axisWeekEnd]] : [[0, '00:00'], [0.25, '06:00'], [0.5, '12:00'], [0.75, '18:00'], [1, '24:00']]).map(([pos, text]) => `<span style="left:${pos * 100}%">${text}</span>`).join('');
-  const legend = demo.models.map((model,index) => `<button type="button" data-token-series="${index}" aria-pressed="${!hidden.includes(index)}" aria-label="${escape(model.name)} · ${compact(data.tokens[index])} Tokens · ${(data.tokens[index]/total*100).toFixed(1)}%"><span class="token-series-name"><i style="background:${tokenColors[index]}"></i>${escape(model.name)}</span><span class="token-series-value">${compact(data.tokens[index])}<small>${(data.tokens[index]/total*100).toFixed(1)}%</small></span></button>`).join('');
-  return `<div class="token-trend-heading">${header(t.tokenTrends)}<div class="token-total"><strong data-metric="tokens">${compact(visibleTotal)}</strong><span>Tokens</span></div></div><div class="token-chart" role="img" aria-label="${escape(t.tokenTrends)}"><div class="token-y-axis">${[1,.75,.5,.25,0].map(value => `<span style="top:${(1-value)*100}%">${compact(ceiling*value)}</span>`).join('')}</div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">${gridLines}${areas}</svg><div class="token-x-axis">${labels}</div></div><div class="token-series-wrap"><div class="token-series-list">${legend}</div></div>`;
+  const legend = demo.models.map((model,index) => `<button type="button" data-token-series="${index}" aria-pressed="${!hidden.includes(index)}" aria-label="${escape(model.name)} · ${compact(data.tokens[index])} Tokens · ${(data.tokens[index]/total*100).toFixed(1)}%"><span class="token-series-name"><i style="background:${tokenColors[index]};box-shadow:inset 0 0 0 1.25px ${tokenStrokes[index]}"></i>${escape(model.name)}</span><span class="token-series-value">${compact(data.tokens[index])}<small>${(data.tokens[index]/total*100).toFixed(1)}%</small></span></button>`).join('');
+  return `<div class="token-trend-heading">${header(t.tokenTrends)}<div class="token-total"><strong data-metric="tokens">${compact(visibleTotal)}</strong><span>Tokens</span></div></div><div class="token-chart" role="img" aria-label="${escape(t.tokenTrends)}"><div class="token-y-axis">${[1,.75,.5,.25,0].map(value => `<span style="top:${(1-value)*100}%">${compactAxis(ceiling*value)}</span>`).join('')}</div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">${gridLines}${areas}</svg><div class="token-x-axis">${labels}</div></div><div class="token-series-wrap"><div class="token-series-list">${legend}</div></div>`;
 }
 function tokenActivity(data,t) {
   const total = sum(data.tokens);
@@ -237,7 +245,7 @@ function tokenActivity(data,t) {
     return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}" width="9" height="9" rx="1.8" fill="${colors[level]}"><title>${index+1} · ${compact(value)} Tokens</title></rect>`;
   }).join('');
   const input = Math.round(total*.72);
-  return `<div class="token-activity-heading">${header(t.tokenActivity)}<div class="token-activity-summary"><span class="token-activity-label">${t.activityTotal}</span><strong class="token-activity-value">${compact(total)}</strong><span class="token-activity-details"><span>${t.tokenInput} ${compact(input)}</span><span>${t.tokenOutput} ${compact(total-input)}</span><span class="activity-cache-chip">${t.tokenCache} ${data.cacheRate}%</span></span></div></div><svg class="token-activity-heatmap" viewBox="0 0 621 81" role="img" aria-label="${escape(t.tokenActivity)} · ${compact(total)} Tokens">${cells}</svg><div class="token-activity-legend"><span>${t.tokenLess}</span>${colors.map(color => `<i style="background:${color}"></i>`).join('')}<span>${t.tokenMore}</span></div>`;
+  return `<div class="token-activity-heading">${header(t.tokenActivity)}<div class="token-activity-summary"><span class="token-activity-label">${t.activityTotal}</span><strong class="token-activity-value">${compact(total)}</strong><span class="token-activity-details"><span>${t.tokenInput} ${compact(input)}</span><span>${t.tokenOutput} ${compact(total-input)}</span></span></div></div><svg class="token-activity-heatmap" viewBox="0 0 621 81" role="img" aria-label="${escape(t.tokenActivity)} · ${compact(total)} Tokens">${cells}</svg><div class="token-activity-legend"><span>${t.tokenLess}</span>${colors.map(color => `<i style="background:${color}"></i>`).join('')}<span>${t.tokenMore}</span></div>`;
 }
 export function renderPreview(view = 'overview', period = 'day', language = 'en', selection = {}) {
   const data = demo[period] || demo.day;
@@ -248,8 +256,8 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   let main, accent;
   switch (view) {
     case 'realtime':
-      main = header(t.latency, [{label:'TTFT',value:data.p95TTFT+'s',tone:'blue'},{label:'p95',value:`${data.p95Latency}s · ${data.scatterSamples}`}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
-      accent = header(t.speed,[{text:`○ ${t.speedEarlier}`},{text:`● ${t.speedRecent}`,tone:'purple'}]) + speeds(data,t,selection.scope || 'stage');
+      main = realtimeHeader(t.latency, [{label:'TTFT',value:data.p95TTFT+'s',dot:'#0ea5e9'},{label:'p95',value:data.p95Latency+'s',sub:`· ${data.scatter.length}`,dot:'#fb7185'}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
+      accent = `<div class="demo-card-head"><div class="demo-card-heading">${t.speed}</div><div class="speed-legend" aria-hidden="true"><span><i></i>${t.speedEarlier}</span><span><i class="recent"></i>${t.speedRecent}</span></div></div>` + speeds(data,t,selection.scope || 'stage');
       break;
     case 'analysis': {
       const activeLabel = selectedModel >= 0 ? demo.models[selectedModel].name : compact(sum(data.tokens)) + ' Tokens';

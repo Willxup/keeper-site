@@ -71,17 +71,19 @@ test('credentials expose three providers and quota history uses the actual per-p
     }
   }
 });
-test('both model-speed charts use the requested names, precision and bounded bar widths', () => {
+test('both model-speed charts use the requested names, precision and pure dumbbell positions', () => {
   for (const language of ['en','zh-cn','zh-tw']) {
     for (const markup of [renderPreview('realtime','day',language).accent,renderDetail('realtime','day',language)]) {
       for (const name of ['GPT 6 Astra','Claude Opus 5.5','Gemini 4 Carbon']) assert.ok(markup.includes(name));
       for (const speed of ['23.9','51.63','50.96']) assert.ok(markup.includes(`${speed} <small>t/s</small>`));
-      const widths = [...markup.matchAll(/width:([\d.]+)%;background:/g)].map(match => Number(match[1]));
+      assert.doesNotMatch(markup, /speed-track/);
+      const earliers = [...markup.matchAll(/speed-node earlier" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
       const recents = [...markup.matchAll(/speed-node recent" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
-      assert.equal(widths.length,3);
-      assert.ok(widths.every(width => width > 0 && width <= 100));
-      assert.deepEqual(widths, recents, 'bar widths and recent dumbbell markers share the exact same t/s scale');
-      assert.deepEqual(widths, [23.9, 51.63, 50.96].map(v => +(v / 60 * 100).toFixed(2)));
+      assert.equal(earliers.length,3);
+      assert.equal(recents.length,3);
+      assert.ok(recents.every(pos => pos > 0 && pos <= 100));
+      assert.deepEqual(earliers, [20.8, 47.9, 52.4].map(v => +(v / 60 * 100).toFixed(2)));
+      assert.deepEqual(recents, [23.9, 51.63, 50.96].map(v => +(v / 60 * 100).toFixed(2)));
     }
   }
 });
