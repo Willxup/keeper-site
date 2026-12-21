@@ -50,7 +50,6 @@
     "source": "View Source",
     "tagline": "Every flow leaves a trace.",
     "footerCopyright": "© 2026",
-    "footerPoweredBy": "Powered by",
     "footerAuthorAria": "Willxup GitHub profile"
   },
   "zh-cn": {
@@ -104,7 +103,6 @@
     "source": "查看源码",
     "tagline": "万千流转，皆有迹可循。",
     "footerCopyright": "© 2026",
-    "footerPoweredBy": "开发维护",
     "footerAuthorAria": "Willxup 的 GitHub 主页"
   },
   "zh-tw": {
@@ -158,7 +156,6 @@
     "source": "檢視原始碼",
     "tagline": "萬千流轉，皆有跡可循。",
     "footerCopyright": "© 2026",
-    "footerPoweredBy": "開發維護",
     "footerAuthorAria": "Willxup 的 GitHub 個人檔案"
   }
 }

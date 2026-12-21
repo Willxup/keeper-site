@@ -53,6 +53,7 @@ for(const engine of ['chromium','webkit']){
    assert.ok((await page.locator('.install-choice').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height))).every(height=>height<=110));
    assert.ok((await page.locator('.install-choice.guide-link').evaluateAll(nodes=>nodes.map(node=>node.href))).every(url=>url.includes('#')&&(language==='en'||url.includes('README.zh.md'))));
    assert.equal(await page.locator('.install-choice').nth(5).getAttribute('href'),'https://github.com/Willxup/cpa-plugin-usage-keeper');
+   assert.match(await page.locator('.footer-meta').innerText(),/Powered By\s+Willxup/,`${engine}/${width}/${language}: footer keeps the fixed Powered By credit`);
    const footerSize = await page.locator('.footer-meta').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
    assert.ok(footerSize >= 11, `${engine}/${width}: footer font size stays >= 11px (${footerSize}px)`);
    if(language==='en') assert.match(await page.locator('[data-t="startTitle"]').textContent(),/Your History\./);
