@@ -43,6 +43,16 @@ for (const engine of ['chromium', 'webkit']) {
     assert.equal(overviewCheck.hmColors, 6, `${engine}: CSS-styled heatmap preserves all 6 intensity levels`);
     assert.equal(overviewCheck.noRedundantBlur, true, `${engine}: opaque desktop overview accent card drops redundant backdrop-filter`);
     assert.equal(overviewCheck.background, 'rgb(255, 255, 255)', `${engine}: unblurred overview foreground card is fully opaque`);
+    // Both themes follow Keeper's light-to-deep ramp, and the legend always matches the cells.
+    const heatRamp = () => page.evaluate(() => ({
+      cells: [1, 2, 3, 4, 5].map(level => getComputedStyle(document.querySelector(`#preview-accent .hm-${level}`)).fill),
+      legend: [...document.querySelectorAll('#preview-accent .token-activity-legend i')].slice(1).map(el => getComputedStyle(el).backgroundColor)
+    }));
+    const ramps = {light: ['rgb(219, 234, 254)', 'rgb(147, 197, 253)', 'rgb(96, 165, 250)', 'rgb(59, 130, 246)', 'rgb(29, 78, 216)'], dark: ['rgb(96, 165, 250)', 'rgb(59, 130, 246)', 'rgb(37, 99, 235)', 'rgb(29, 78, 216)', 'rgb(30, 64, 175)']};
+    assert.deepEqual(await heatRamp(), {cells: ramps.light, legend: ramps.light}, `${engine}: light heatmap uses Keeper's ramp`);
+    await page.locator('#theme-toggle').click();
+    assert.deepEqual(await heatRamp(), {cells: ramps.dark, legend: ramps.dark}, `${engine}: dark heatmap uses Keeper's ramp`);
+    await page.locator('#theme-toggle').click();
     const overviewTruncated = await page.locator('#preview-main .token-series-name').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
     assert.equal(overviewTruncated, false, `${engine}: overview model names fit without truncation`);
 
