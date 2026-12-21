@@ -8,7 +8,7 @@ for(const engine of ['chromium','webkit']){
   const page=await browser.newPage({reducedMotion:'reduce'});
   await page.route('https://keeper.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
   await page.goto('https://keeper.test/?lang=en');
-  for(const width of [320,360,390,540,541,640,768,990,999,1000]){
+  for(const width of [320,360,390,540,541,640,768,860,961,990,999,1000]){
    await page.setViewportSize({width,height:900});
    for(const language of ['en','zh-cn','zh-tw']){
     await page.locator('#language').click();
@@ -22,6 +22,8 @@ for(const engine of ['chromium','webkit']){
     assert.equal(headerClear,true,`${engine}/${width}/${language}: header nav clears brand and language switcher`);
     const arrowsInside=await page.locator('.install-choice').evaluateAll(nodes=>nodes.every(n=>{const cr=n.getBoundingClientRect(),ar=n.querySelector('[aria-hidden]').getBoundingClientRect();return ar.right<=cr.right+0.5}));
     assert.equal(arrowsInside,true,`${engine}/${width}/${language}: install arrows stay inside cards`);
+    const cutLabels=await page.locator('.roi-summary dt').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent));
+    assert.deepEqual(cutLabels,[],`${engine}/${width}/${language}: subscription value labels are not truncated`);
     for(const view of ['overview','realtime','analysis','ranking','request-events','credentials','quota-history']){
      await page.locator(`#tab-${view}`).click();
      const bounds=await page.evaluate(()=>{
@@ -31,6 +33,11 @@ for(const engine of ['chromium','webkit']){
      const gutter=width<1000?Math.max(16,Math.min(24,width*.04)):Math.max(48,Math.min(128,width*.05))/2;
      assert.ok(Math.abs(bounds.left-gutter)<.1&&Math.abs(bounds.right-gutter)<.1,`${engine}/${width}/${language}/${view}: symmetric gutters`);
      assert.equal(bounds.overflow,false,`${engine}/${width}/${language}/${view}: no page overflow`);
+     if(view==='ranking')for(const board of ['cost','cache','success','ttft','usage']){
+      await page.locator(`#preview-main [data-ranking-board="${board}"]`).click();
+      const cut=await page.locator('#preview-main .podium-handle,#preview-main .podium-value,#preview-main .rank-handle').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent.trim()));
+      assert.deepEqual(cut,[],`${engine}/${width}/${language}/${board}: ranking names and values are not truncated`);
+     }
     }
    }
    console.log(`PASS ${engine}/${width}: gutters, 3 locales × 7 scenes`);
