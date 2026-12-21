@@ -136,6 +136,11 @@ for (const engine of ['chromium', 'webkit']) {
     assert.match(await page.locator('#preview-main').innerText(), /186ms/);
     await page.locator('#preview-accent [data-ranking-granularity="weekly"]').click();
     assert.equal(await page.locator('#preview-accent [data-ranking-granularity="weekly"]').getAttribute('aria-pressed'), 'true');
+    await page.locator('#preview-accent [data-ranking-model="1"]').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#preview-accent .rank-back-btn').evaluate(el => el === document.activeElement), true, `${engine}: opening a model moves focus to the back button`);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#preview-accent [data-ranking-model="1"]').evaluate(el => el === document.activeElement), true, `${engine}: going back returns focus to the opened model`);
     await page.locator('#preview-accent [data-ranking-model="0"]').click();
     assert.equal(await page.locator('#preview-accent [data-ranking-metric]').count(), 7, `${engine}: model drilldown renders all 7 metrics`);
     await page.locator('#preview-accent [data-ranking-metric="ttftMs"]').click();

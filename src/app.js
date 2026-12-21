@@ -280,6 +280,7 @@ document.addEventListener('click',event => {
   const target = event.target.closest('[data-model],[data-record],[data-token-series],[data-quota-window],[data-req-mode],[data-session],[data-log-section],[data-ranking-board],[data-ranking-granularity],[data-ranking-model],[data-ranking-metric]');
   if (!target) return;
   const scope = target.closest('#preview-accent') ? '#preview-accent' : '#preview-main';
+  const previousModel = selection.rankingModel;
   let attribute;
   if (target.dataset.tokenSeries !== undefined) {
     const index = Number(target.dataset.tokenSeries);
@@ -298,7 +299,9 @@ document.addEventListener('click',event => {
   else { selection.record = Number(target.dataset.record); attribute = 'data-record'; }
   const value = target.getAttribute(attribute);
   renderDemo();
-  document.querySelector(`${scope} [${attribute}="${value}"]`)?.focus({preventScroll:true});
+  // 模型列表与详情互相替换，原按钮已不存在：进入详情时聚焦返回键，返回时聚焦刚才的模型行。
+  const swapped = attribute === 'data-ranking-model' ? `[data-ranking-model="${value === '-1' ? previousModel : -1}"]` : `[${attribute}="${value}"]`;
+  document.querySelector(`${scope} ${swapped}`)?.focus({preventScroll:true});
 });
 let saved;
 try { saved = localStorage.getItem('keeper-site-language'); } catch { /* 私密模式不依赖持久化。 */ }
