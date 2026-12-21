@@ -311,7 +311,14 @@ let savedTheme;
 try { savedTheme = localStorage.getItem('keeper-site-theme'); } catch { /* 私密模式不依赖持久化。 */ }
 const rawTheme = new URLSearchParams(location.search).get('theme')?.trim().toLowerCase();
 setTheme(rawTheme === 'dark' || rawTheme === 'light' ? rawTheme : (savedTheme === 'dark' ? 'dark' : 'light'));
-themeToggle?.addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark', true));
+themeToggle?.addEventListener('click', () => {
+  setTheme(theme === 'dark' ? 'light' : 'dark', true);
+  // 地址栏带主题参数时同步更新，否则刷新会被旧参数覆盖。
+  const url = new URL(location.href);
+  if (!url.searchParams.has('theme')) return;
+  url.searchParams.set('theme', theme);
+  try { history.replaceState(null, '', url); } catch { /* 受限上下文忽略历史替换。 */ }
+});
 setLanguage(explicit || (Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en'])), true);
 function closeLanguageMenu(restoreFocus = false) {
   languageMenu.hidden = true;

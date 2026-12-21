@@ -136,6 +136,11 @@ for(const engine of ['chromium','webkit']){
   await page.locator('#language').click();await page.locator('.hero-logo').click();
   assert.equal(await page.locator('#language-menu').isVisible(),false);
   await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  await page.goto('https://keeper.test/?theme=dark');
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.locator('#theme-toggle').click();
+  await page.reload();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),null,`${engine}/${width}: a manual theme choice survives reload with ?theme=`);
   await page.goto('https://keeper.test/?lang=zh-TW');
   assert.equal(await page.locator('html').getAttribute('lang'),'zh-tw','mixed-case lang query param is honored');
   await page.evaluate(()=>{history.replaceState=()=>{throw new Error('Blocked')}});
