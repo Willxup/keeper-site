@@ -351,7 +351,8 @@ languageMenu.addEventListener('keydown',event => {
 function syncDemoCopyLabel() {
   if (!demoCopyButton || !demoCopyLabel) return;
   const text = copy[language] || copy.en;
-  demoCopyLabel.textContent = demoCopyButton.dataset.copied === 'true' ? text.demoCopied : text.demoCopy;
+  const state = demoCopyButton.dataset.copied;
+  demoCopyLabel.textContent = state === 'true' ? text.demoCopied : state === 'false' ? text.demoCopyFailed : text.demoCopy;
 }
 function openDemoPopover(pinned = false) {
   if (!demoPopover || !demoTrigger) return;
@@ -374,7 +375,7 @@ function closeDemoPopover(restoreFocus = false) {
     demoSuppressFocusOpen = false;
   }
 }
-async function copyText(value) {
+async function copyText(value, host = document.body) {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(value);
@@ -386,9 +387,12 @@ async function copyText(value) {
     field.value = value;
     field.setAttribute('readonly','');
     field.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-    document.body.append(field);
+    // 临时输入框放在浮层内并在移除前归还焦点，避免焦点离开时浮层被关闭。
+    const active = document.activeElement;
+    host.append(field);
     field.select();
     const ok = document.execCommand('copy');
+    active?.focus?.({preventScroll:true});
     field.remove();
     return ok;
   } catch {
@@ -413,8 +417,10 @@ if (demoWrap && demoTrigger && demoPopover) {
     demoPointerActivating = false;
   });
   demoTrigger.addEventListener('click',event => {
-    event.preventDefault();
     demoPointerActivating = false;
+    // 组合键点击保留浏览器原生的新标签页、新窗口与下载行为。
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     if (!demoPopover.hidden && demoPopoverPinned) closeDemoPopover();
     else openDemoPopover(true);
   });
@@ -422,9 +428,10 @@ if (demoWrap && demoTrigger && demoPopover) {
     if (!demoWrap.contains(event.relatedTarget) && !demoPopoverPinned) closeDemoPopover();
   });
   demoCopyButton?.addEventListener('click',async () => {
-    await copyText(demoCopyButton.dataset.copyValue || 'keeper-demo');
-    demoCopyButton.dataset.copied = 'true';
+    const copied = await copyText(demoCopyButton.dataset.copyValue || 'keeper-demo', demoPopover);
+    demoCopyButton.dataset.copied = String(copied);
     syncDemoCopyLabel();
+    if (!copied) getSelection()?.selectAllChildren(demoPopover.querySelector('.demo-popover-code'));
     clearTimeout(demoCopyTimer);
     demoCopyTimer = setTimeout(() => {
       delete demoCopyButton.dataset.copied;

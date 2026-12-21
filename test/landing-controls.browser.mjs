@@ -71,6 +71,25 @@ for(const engine of ['chromium','webkit']){
    await page.mouse.move(10,10);
    await page.waitForFunction(()=>document.querySelector('#demo-popover').hidden);
   }
+  const modified=await page.evaluate(()=>['ctrlKey','metaKey','shiftKey'].map(key=>{
+   const trigger=document.querySelector('#demo-trigger');let prevented=null;
+   const probe=event=>{prevented=event.defaultPrevented;event.preventDefault()};
+   document.addEventListener('click',probe,{once:true});
+   trigger.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,[key]:true}));
+   return prevented;
+  }));
+  assert.deepEqual(modified,[false,false,false],`${engine}/${width}: modifier clicks on Live Demo keep native link behavior`);
+  // A blocked clipboard must never report success; the password is selected for manual copying instead.
+  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('denied'))},configurable:true});window.__exec=document.execCommand;document.execCommand=()=>false});
+  await page.locator('#demo-trigger').click();
+  await page.locator('#demo-copy').click();
+  await page.waitForFunction(()=>document.querySelector('#demo-copy').dataset.copied==='false');
+  assert.equal(await page.locator('#demo-copy-label').textContent(),'請手動複製',`${engine}/${width}: failed copy asks for manual copying`);
+  assert.equal(await page.evaluate(()=>getSelection().toString().trim()),'keeper-demo',`${engine}/${width}: failed copy selects the password`);
+  assert.equal(await page.locator('#demo-popover').isVisible(),true,`${engine}/${width}: failed copy keeps the popover open`);
+  assert.equal(await page.evaluate(()=>{const row=document.querySelector('.demo-popover-cred').getBoundingClientRect(),code=document.querySelector('.demo-popover-code').getBoundingClientRect(),button=document.querySelector('#demo-copy').getBoundingClientRect();return button.right<=row.right+.5&&button.left>=code.right-.5}),true,`${engine}/${width}: failure label fits`);
+  await page.evaluate(()=>{delete navigator.clipboard;document.execCommand=window.__exec});
+  await page.keyboard.press('Escape');
   // Outside click closes pinned popover, and dark mode keeps popover inside viewport with zero overflow.
   await page.locator('#theme-toggle').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
