@@ -8,7 +8,7 @@ for(const engine of ['chromium','webkit']){
   const page=await browser.newPage({reducedMotion:'reduce'});
   await page.route('https://keeper.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
   await page.goto('https://keeper.test/?lang=en');
-  for(const width of [320,360,390,540,541,640,768,860,961,990,999,1000,1200,1280,1366,1440]){
+  for(const width of [320,360,390,412,430,540,541,640,768,860,961,990,999,1000,1200,1280,1366,1440]){
    await page.setViewportSize({width,height:900});
    for(const language of ['en','zh-cn','zh-tw']){
     await page.locator('#language').click();
@@ -33,6 +33,10 @@ for(const engine of ['chromium','webkit']){
      const gutter=width<1000?Math.max(16,Math.min(24,width*.04)):Math.max(48,Math.min(128,width*.05))/2;
      assert.ok(Math.abs(bounds.left-gutter)<.1&&Math.abs(bounds.right-gutter)<.1,`${engine}/${width}/${language}/${view}: symmetric gutters`);
      assert.equal(bounds.overflow,false,`${engine}/${width}/${language}/${view}: no page overflow`);
+     if(width<=430&&view==='request-events'){
+      const cut=await page.locator('#preview-main .req-model-text strong,#preview-main .req-model-text small').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent.trim()));
+      assert.deepEqual(cut,[],`${engine}/${width}/${language}: request models and endpoints are fully readable on phones`);
+     }
      if(width>=1200){
       const cut=await page.locator('#screen .demo-card:not([hidden]) *').evaluateAll(nodes=>nodes.filter(n=>n.tagName!=='PRE'&&[...n.childNodes].some(c=>c.nodeType===3&&c.textContent.trim())&&getComputedStyle(n).overflowX!=='visible'&&n.scrollWidth>n.clientWidth+1).map(n=>n.textContent.trim()));
       assert.deepEqual(cut,[],`${engine}/${width}/${language}/${view}: no truncated text on desktop`);
