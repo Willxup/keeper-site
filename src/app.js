@@ -1,14 +1,16 @@
 const copy = /* COPY */;
 /* PREVIEW_RENDERER */
-const views = ['overview', 'realtime', 'analysis', 'request-events', 'credentials', 'quota-history'];
+const views = ['overview', 'realtime', 'analysis', 'ranking', 'request-events', 'credentials', 'quota-history'];
 let language = 'en';
 let currentView = 'overview';
 const period = 'day';
-const selection = { model: -1, record: 0, hiddenTokens: [] };
+const selection = { model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'usage', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage' };
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const languageTrigger = document.querySelector('#language');
 const languageMenu = document.querySelector('#language-menu');
 const languageOptions = [...languageMenu.querySelectorAll('[data-language]')];
+const themeToggle = document.querySelector('#theme-toggle');
+let theme = 'light';
 const stage = document.querySelector('#screen');
 const tabTrack = document.querySelector('.view-tabs');
 const tabIndicator = document.createElement('span');
@@ -23,6 +25,22 @@ let indicatorAnimation;
 let layoutFrame;
 let hideChartTooltip;
 
+function updateThemeButton() {
+  if (!themeToggle) return;
+  const text = copy[language] || copy.en;
+  const isDark = theme === 'dark';
+  themeToggle.setAttribute('aria-pressed', String(isDark));
+  themeToggle.setAttribute('aria-label', isDark ? text.themeToLight : text.themeToDark);
+}
+function setTheme(value, persist = false) {
+  theme = value === 'dark' ? 'dark' : 'light';
+  if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  updateThemeButton();
+  if (persist) {
+    try { localStorage.setItem('keeper-site-theme', theme); } catch { /* 受限上下文忽略持久化。 */ }
+  }
+}
 // 显式 URL、已选语言、浏览器偏好依次生效；书写体系优先于地区。
 function detectLanguage(languages) {
   for (const value of languages) {
@@ -44,8 +62,8 @@ function renderDemo() {
   document.querySelector('#preview-accent').hidden = !cards.accent;
   document.querySelector('#preview-third').innerHTML = cards.third || '';
   document.querySelector('#preview-third').hidden = !cards.third;
-  document.querySelector('#detail-diagnostics').innerHTML = renderDetail('realtime',period,language);
-  document.querySelector('#detail-quota').innerHTML = renderDetail('quota-history',period,language);
+  document.querySelector('#detail-diagnostics').innerHTML = renderDetail('diagnostics',period,language);
+  document.querySelector('#detail-quota').innerHTML = renderDetail('quota-roi',period,language);
 }
 function updateViewText() {
   const text = copy[language];
@@ -66,6 +84,9 @@ function setLanguage(value) {
   document.querySelector('.view-tabs').setAttribute('aria-label',text.navProduct);
   document.querySelector('#product').setAttribute('aria-label',text.navProduct);
   document.querySelector('.hero-scroll').setAttribute('aria-label',text.navProduct);
+  document.querySelector('.demo-cta')?.setAttribute('title',text.liveDemoHint);
+  document.querySelector('#footer-author')?.setAttribute('aria-label',text.footerAuthorAria);
+  updateThemeButton();
   document.querySelectorAll('.guide-link').forEach(link => {
     const english = language === 'en';
     const documentUrl = 'https://github.com/Willxup/cpa-usage-keeper' + (english ? '' : '/blob/main/README.zh.md');
@@ -91,7 +112,7 @@ function stabilizeStage(force = false) {
   stage.parentElement.append(probe);
   let height = 0;
   try {
-    const probeSelection = {model: -1, record: 0, hiddenTokens: [], scope: 'probe'};
+    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'usage', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage', scope: 'probe'};
     for (const view of views) {
       const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
@@ -150,6 +171,10 @@ function selectView(view) {
   const panel = document.querySelector('#screen');
   panel.setAttribute('aria-labelledby','tab-' + view);
   panel.dataset.view = view;
+  const activeTab = tabs.find(tab => tab.dataset.view === view);
+  if (activeTab && tabTrack.scrollWidth > tabTrack.clientWidth + 1) {
+    activeTab.scrollIntoView({behavior: reducePreviewMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest'});
+  }
   updateViewText();
   renderDemo();
   stabilizeStage();
@@ -176,9 +201,9 @@ tabs.forEach((tab,index) => {
 });
 // 使用固定演示数据；仅切换模型和请求选区，不模拟后台筛选。
 document.addEventListener('click',event => {
-  const target = event.target.closest('[data-model],[data-record],[data-token-series]');
+  const target = event.target.closest('[data-model],[data-record],[data-token-series],[data-quota-window],[data-req-mode],[data-session],[data-log-section],[data-ranking-board],[data-ranking-granularity],[data-ranking-model],[data-ranking-metric]');
   if (!target) return;
-  const scope = '#preview-main';
+  const scope = target.closest('#preview-accent') ? '#preview-accent' : '#preview-main';
   let attribute;
   if (target.dataset.tokenSeries !== undefined) {
     const index = Number(target.dataset.tokenSeries);
@@ -186,6 +211,14 @@ document.addEventListener('click',event => {
     attribute = 'data-token-series';
   }
   else if (target.dataset.model !== undefined) { const model = Number(target.dataset.model); selection.model = selection.model === model ? -1 : model; attribute = 'data-model'; }
+  else if (target.dataset.quotaWindow !== undefined) { selection.quotaWindow = target.dataset.quotaWindow; attribute = 'data-quota-window'; }
+  else if (target.dataset.reqMode !== undefined) { selection.reqMode = target.dataset.reqMode; attribute = 'data-req-mode'; }
+  else if (target.dataset.session !== undefined) { selection.session = Number(target.dataset.session); attribute = 'data-session'; }
+  else if (target.dataset.logSection !== undefined) { selection.logSection = target.dataset.logSection; attribute = 'data-log-section'; }
+  else if (target.dataset.rankingBoard !== undefined) { selection.rankingBoard = target.dataset.rankingBoard; attribute = 'data-ranking-board'; }
+  else if (target.dataset.rankingGranularity !== undefined) { selection.rankingGranularity = target.dataset.rankingGranularity; attribute = 'data-ranking-granularity'; }
+  else if (target.dataset.rankingModel !== undefined) { selection.rankingModel = Number(target.dataset.rankingModel); attribute = 'data-ranking-model'; }
+  else if (target.dataset.rankingMetric !== undefined) { selection.rankingMetric = target.dataset.rankingMetric; attribute = 'data-ranking-metric'; }
   else { selection.record = Number(target.dataset.record); attribute = 'data-record'; }
   const value = target.getAttribute(attribute);
   renderDemo();
@@ -195,6 +228,11 @@ let saved;
 try { saved = localStorage.getItem('keeper-site-language'); } catch { /* 私密模式不依赖持久化。 */ }
 const rawExplicit = new URLSearchParams(location.search).get('lang')?.trim();
 const explicit = rawExplicit ? (Object.hasOwn(copy, rawExplicit.toLowerCase()) ? rawExplicit.toLowerCase() : /^(?:zh|en)(?:-|$)/i.test(rawExplicit) ? detectLanguage([rawExplicit]) : null) : null;
+let savedTheme;
+try { savedTheme = localStorage.getItem('keeper-site-theme'); } catch { /* 私密模式不依赖持久化。 */ }
+const rawTheme = new URLSearchParams(location.search).get('theme')?.trim().toLowerCase();
+setTheme(rawTheme === 'dark' || rawTheme === 'light' ? rawTheme : (savedTheme === 'dark' ? 'dark' : 'light'));
+themeToggle?.addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark', true));
 setLanguage(explicit || (Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en'])));
 function closeLanguageMenu(restoreFocus = false) {
   languageMenu.hidden = true;
@@ -229,7 +267,7 @@ languageMenu.addEventListener('keydown',event => {
   const next = event.key === 'ArrowDown' ? (index+1)%languageOptions.length : event.key === 'ArrowUp' ? (index+languageOptions.length-1)%languageOptions.length : event.key === 'Home' ? 0 : event.key === 'End' ? languageOptions.length-1 : null;
   if (next !== null) { event.preventDefault(); languageOptions[next].focus(); }
   if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeLanguageMenu(true); }
-  if (event.key === 'Tab') { event.preventDefault(); closeLanguageMenu(); (event.shiftKey ? languageTrigger : document.querySelector('.repo-link')).focus(); }
+  if (event.key === 'Tab') { event.preventDefault(); closeLanguageMenu(); (event.shiftKey ? languageTrigger : (themeToggle || document.querySelector('.repo-link'))).focus(); }
 });
 document.addEventListener('pointerdown',event => {
   if (!event.target.closest('.language-switcher')) closeLanguageMenu();
@@ -319,23 +357,31 @@ function initChartTooltips() {
     const top = y - h - 14 >= pad ? y - h - 14 : Math.min(innerHeight - h - pad, y + 18);
     tip.style.transform = `translate3d(${Math.round(left)}px,${Math.round(top)}px,0)`;
   };
-  document.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch') return;
-    const match = extractTip(event.target);
-    if (!match) { if (activeTarget) hideChartTooltip(); return; }
+  const showTip = (match, x, y) => {
     if (activeTarget !== match.el) {
       activeTarget = match.el;
       const parts = match.text.split(' · ');
       tip.innerHTML = parts.map((part, idx) => idx === 0 ? `<strong>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</strong>` : `<span>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>`).join('<i aria-hidden="true">·</i>');
       tip.hidden = false;
     }
-    placeTip(event.clientX, event.clientY);
+    placeTip(x, y);
+  };
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    const match = extractTip(event.target);
+    if (!match) { if (activeTarget) hideChartTooltip(); return; }
+    showTip(match, event.clientX, event.clientY);
   }, {passive: true});
   window.addEventListener('scroll', hideChartTooltip, {passive: true});
   window.addEventListener('blur', hideChartTooltip);
   document.documentElement.addEventListener('pointerleave', hideChartTooltip);
   document.addEventListener('pointerout', event => { if (!event.relatedTarget) hideChartTooltip(); });
-  document.addEventListener('pointerdown', event => { if (event.pointerType === 'touch') hideChartTooltip(); }, {passive: true});
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') return;
+    const match = extractTip(event.target);
+    if (!match || (activeTarget === match.el && !tip.hidden)) { hideChartTooltip(); return; }
+    showTip(match, event.clientX, event.clientY);
+  }, {passive: true});
   document.addEventListener('keydown', event => { if (event.key === 'Escape') hideChartTooltip(); });
 }
 initChartTooltips();

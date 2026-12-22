@@ -40,8 +40,8 @@ html = html.replace(/<img src="asset:logo" width="(\d+)" height="(\d+)" alt="KEE
 const initial = renderPreview();
 html = html.replace('<!-- PREVIEW_MAIN -->', () => initial.main)
   .replace('<!-- PREVIEW_ACCENT -->', () => initial.accent)
-  .replace('<!-- DETAIL_DIAGNOSTICS -->', () => renderDetail('realtime'))
-  .replace('<!-- DETAIL_QUOTA -->', () => renderDetail('quota-history'));
+  .replace('<!-- DETAIL_DIAGNOSTICS -->', () => renderDetail('diagnostics'))
+  .replace('<!-- DETAIL_QUOTA -->', () => renderDetail('quota-roi'));
 const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
 html = html.replace(/(data-t="([^"]+)"[^>]*>)([^<]*)(<\/)/g, (full, open, key, _old, close) => Object.hasOwn(copy.en, key) ? `${open}${escapeHtml(copy.en[key])}${close}` : full);
 for (const [id, value] of Object.entries({ 'view-title': copy.en['view-overview'] })) html = html.replace(new RegExp(`(id="${id}">)(</)`), (_, open, close) => `${open}${escapeHtml(value)}${close}`);
@@ -49,4 +49,4 @@ const licenseNotice = await read('LICENSE');
 html = html.replace('<!doctype html>', () => `<!doctype html>\n<!--\n${licenseNotice}\n-->`);
 await mkdir(new URL('dist/', root), { recursive: true });
 await writeFile(new URL('dist/index.html', root), html);
-console.log(`Built dist/index.html (${Math.round(Buffer.byteLength(html) / 1024)} KiB); original Keeper logo, 6 live-rendered demos, 3 locales, zero screenshots.`);
+console.log(`Built dist/index.html (${Math.round(Buffer.byteLength(html) / 1024)} KiB); original Keeper logo, 7 live-rendered demos, 3 locales, zero screenshots.`);

@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import demo from '../src/demo.json' with { type: 'json' };
 import copy from '../src/preview-copy.json' with { type: 'json' };
 import { renderPreview, renderOverview, renderDetail, buildTokenSeries, quotaEfficiencyPoints } from '../src/preview.mjs';
+import { providerBrandIcon, clientIcon, rankingClientMark, uiIcon } from '../src/icons.mjs';
+test('icons render self-contained SVGs for all Keeper providers, clients, and ranking marks', () => {
+  for (const provider of ['codex','claude','antigravity','gemini','openai','deepseek','qwen','kimi','xai','zai','minimax']) {
+    const svg = providerBrandIcon(provider, provider, `t-${provider}`);
+    assert.match(svg, new RegExp(`data-provider="${provider}"`));
+    assert.match(svg, /<svg viewBox="0 0 24 24"/);
+    assert.doesNotMatch(svg, /<img|http|undefined/);
+  }
+  assert.match(clientIcon('claude-code', 'Claude Code', '1'), /data-provider="claude"/);
+  assert.match(clientIcon('codex-cli', 'Codex CLI', '2'), /data-provider="codex"/);
+  assert.match(clientIcon('opencode', 'OpenCode', '3'), /data-provider="opencode"/);
+  assert.match(clientIcon('t3-code', 'T3 Code', '4'), /data-provider="t3-code"/);
+  assert.match(rankingClientMark('keeper'), /data-client="keeper"/);
+  assert.match(rankingClientMark('oh-my-cpa'), /data-client="oh-my-cpa"/);
+  for (const name of ['cache','alert','stream','subagent','chevron','edit','reset','refresh','clock','log','back','sun','moon']) {
+    assert.match(uiIcon(name), /<svg class="ui-micro-icon"/);
+  }
+});
 test('Token Trends preserves model totals and supports independently hidden series', () => {
   for (const period of ['day','week']) for (const language of ['en','zh-cn','zh-tw']) {
     const data = demo[period], series = buildTokenSeries(data);
@@ -25,7 +43,7 @@ test('Token Trends preserves model totals and supports independently hidden seri
     assert.match(renderPreview('overview',period,language).accent,/token-activity-heatmap/);
   }
 });
-const views = ['overview','realtime','analysis','request-events','credentials','quota-history'];
+const views = ['overview','realtime','analysis','ranking','request-events','credentials','quota-history'];
 
 test('credentials expose three providers and quota history uses the actual per-point chart series', () => {
   for (const language of ['en','zh-cn','zh-tw']) {
@@ -71,17 +89,19 @@ test('credentials expose three providers and quota history uses the actual per-p
     }
   }
 });
-test('both model-speed charts use the requested names, precision and bounded bar widths', () => {
+test('both model-speed charts use the requested names, precision and pure dumbbell positions', () => {
   for (const language of ['en','zh-cn','zh-tw']) {
     for (const markup of [renderPreview('realtime','day',language).accent,renderDetail('realtime','day',language)]) {
       for (const name of ['GPT 6 Astra','Claude Opus 5.5','Gemini 4 Carbon']) assert.ok(markup.includes(name));
       for (const speed of ['23.9','51.63','50.96']) assert.ok(markup.includes(`${speed} <small>t/s</small>`));
-      const widths = [...markup.matchAll(/width:([\d.]+)%;background:/g)].map(match => Number(match[1]));
+      assert.doesNotMatch(markup, /speed-track/);
+      const earliers = [...markup.matchAll(/speed-node earlier" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
       const recents = [...markup.matchAll(/speed-node recent" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
-      assert.equal(widths.length,3);
-      assert.ok(widths.every(width => width > 0 && width <= 100));
-      assert.deepEqual(widths, recents, 'bar widths and recent dumbbell markers share the exact same t/s scale');
-      assert.deepEqual(widths, [23.9, 51.63, 50.96].map(v => +(v / 60 * 100).toFixed(2)));
+      assert.equal(earliers.length,3);
+      assert.equal(recents.length,3);
+      assert.ok(recents.every(pos => pos > 0 && pos <= 100));
+      assert.deepEqual(earliers, [20.8, 47.9, 52.4].map(v => +(v / 60 * 100).toFixed(2)));
+      assert.deepEqual(recents, [23.9, 51.63, 50.96].map(v => +(v / 60 * 100).toFixed(2)));
     }
   }
 });
@@ -119,25 +139,91 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(rt.accent, /data-provider="claude"/);
     assert.match(rt.accent, /data-provider="gemini"/);
     const reqOk = renderPreview('request-events','day',language,{record:0});
+    assert.match(reqOk.main, /data-req-mode="details" aria-pressed="true"/);
+    assert.match(reqOk.main, /data-req-mode="sessions" aria-pressed="false"/);
+    assert.match(reqOk.main, /client-mini/);
     assert.match(reqOk.accent, /GET \/v1\/responses/);
     assert.match(reqOk.accent, /inspector-cache-bar/);
+    assert.match(reqOk.accent, /raw-log-code/);
+    assert.match(reqOk.accent, /reasoning_tokens/);
+    const reqHeaders = renderPreview('request-events','day',language,{record:0,logSection:'headers'});
+    assert.match(reqHeaders.accent, /x-session-id/);
     const reqSse = renderPreview('request-events','day',language,{record:1});
     assert.match(reqSse.accent, /POST \/v1\/messages/);
     const reqFail = renderPreview('request-events','day',language,{record:3});
     assert.match(reqFail.accent, /inspector-alert/);
     assert.match(reqFail.accent, /HTTP 504/);
+    assert.match(reqFail.accent, /upstream_timeout/);
+    const reqSessions = renderPreview('request-events','day',language,{reqMode:'sessions',session:0});
+    assert.match(reqSessions.main, /data-req-mode="sessions" aria-pressed="true"/);
+    assert.match(reqSessions.main, /Claude Code/);
+    assert.match(reqSessions.main, /Codex CLI/);
+    assert.match(reqSessions.main, /T3 Code/);
+    assert.equal((reqSessions.main.match(/class="lv-\d"/g) || []).length, 48);
+    assert.match(reqSessions.accent, /7f4a…a81f/);
+    assert.match(reqSessions.accent, /session-share-list/);
     const creds = renderPreview('credentials','day',language);
     assert.match(creds.main, /data-provider="codex"/);
-    assert.match(creds.main, /Pro 20x/);
+    assert.match(creds.main, /plan-badge" data-tone="enterprise">Pro 20x/);
+    assert.match(creds.main, /cred-metrics/);
     assert.match(creds.main, /cred-health-strip/);
+    assert.equal((creds.main.match(/<i class="(?:ok|warn|fail|quiet)"><\/i>/g) || []).length, 30);
+    assert.doesNotMatch(creds.main, /status-pill ok/);
+    assert.match(creds.main, /sub-countdown/);
     assert.match(creds.accent, /data-provider="claude"/);
+    assert.match(creds.accent, /plan-badge" data-tone="gold">Max 5x/);
     assert.match(creds.third, /data-provider="antigravity"/);
+    assert.match(creds.third, /plan-badge" data-tone="blue">Pro/);
     const quota = renderPreview('quota-history','day',language);
-    assert.match(quota.main, new RegExp(copy[language].fiveHour.replace('/', '\\/')));
+    assert.match(quota.main, /data-quota-window="fiveHour" aria-pressed="true"/);
+    assert.match(quota.main, /data-quota-window="weekly" aria-pressed="false"/);
+    assert.match(quota.main, /#5eead4/);
+    assert.match(quota.main, /data-quota-series="remaining-area"/);
     assert.match(quota.accent, /7\.01M/);
     assert.match(quota.accent, /111\.66K/);
     assert.match(quota.accent, /cycle-efficiency-grid/);
     assert.match(quota.accent, /11\.88M/);
+    assert.match(quota.accent, /1,800/);
+    const quotaWeekly = renderPreview('quota-history','day',language,{quotaWindow:'weekly'});
+    assert.match(quotaWeekly.main, /data-quota-window="weekly" aria-pressed="true"/);
+    assert.match(quotaWeekly.main, /data-end="68"/);
+    assert.match(quotaWeekly.accent, /70\.40M/);
+    assert.match(quotaWeekly.accent, /220\.00M/);
+    assert.match(quotaWeekly.accent, /29,000/);
+    const rankUsage = renderPreview('ranking','day',language);
+    assert.match(rankUsage.main, /data-ranking-board="usage" aria-pressed="true"/);
+    assert.match(rankUsage.main, /podium-card" data-rank="1"/);
+    assert.match(rankUsage.main, /my-rank-badge/);
+    assert.match(rankUsage.main, /689\.42M/);
+    assert.match(rankUsage.accent, /data-ranking-granularity="daily" aria-pressed="true"/);
+    assert.match(rankUsage.accent, /data-live-bar="true"/);
+    assert.match(rankUsage.accent, /DeepSeek V4/);
+    assert.match(rankUsage.accent, /Qwen 3\.5 Coder/);
+    const rankTtft = renderPreview('ranking','day',language,{rankingBoard:'ttft'});
+    assert.match(rankTtft.main, /ttft-ruler/);
+    assert.match(rankTtft.main, /186ms/);
+    const rankWeekly = renderPreview('ranking','day',language,{rankingGranularity:'weekly',rankingModel:0,rankingMetric:'ttftMs'});
+    assert.match(rankWeekly.accent, /data-ranking-granularity="weekly" aria-pressed="true"/);
+    assert.match(rankWeekly.accent, /data-ranking-metric="ttftMs" aria-pressed="true"/);
+    assert.match(rankWeekly.accent, /410ms/);
+    assert.match(rankWeekly.accent, /token-mix-bar/);
+    const mixSum = Object.values(demo.ranking.insights.models[0].tokenMix).reduce((a,b) => a+b, 0);
+    assert.ok(Math.abs(mixSum - 100) < 0.01);
+    const edDiag = renderDetail('diagnostics','day',language);
+    assert.match(edDiag, /data-ribbon-flow="0"/);
+    assert.match(edDiag, /data-ribbon-flow="3"/);
+    assert.match(edDiag, /DeepSeek V4/);
+    assert.match(edDiag, /88\.0%/);
+    assert.match(edDiag, /data-comp-seg="cacheRead"/);
+    assert.ok(Math.abs(demo.editorial.tokenShare.flows.reduce((s,f) => s + f.share, 0) - 100) < 0.01);
+    assert.ok(Math.abs(demo.editorial.tokenComposition.segments.reduce((s,sg) => s + sg.share, 0) - 100) < 0.01);
+    const edQuota = renderDetail('quota-roi','day',language);
+    assert.match(edQuota, /\$319\.99/);
+    assert.match(edQuota, /\$1,781/);
+    assert.match(edQuota, /\$1,216\.80/);
+    assert.match(edQuota, /3\.8x/);
+    assert.match(edQuota, /×4\.1/);
+    assert.match(edQuota, /data-quota-series="remaining" data-start="100" data-end="41"/);
   }
 });
 test('time ranges and record/model selection change the rendered data', () => {

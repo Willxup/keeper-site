@@ -5,10 +5,26 @@
     {"name":"Gemini 4 Carbon","provider":"gemini","color":"teal","speedDecimals":2}
   ],
   "credentials":[
-    {"name":"Codex","provider":"codex","plan":"Pro 20x","planTone":"gold","priority":"P1","health":99.8,"quietSlot":6,"remaining":41,"reset5h":"2h 14m","weekly":68,"resetWeek":"4d 18h","cache":94.8,"color":"blue"},
-    {"name":"Claude","provider":"claude","plan":"Max 5x","planTone":"purple","priority":"P1","health":99.9,"quietSlot":13,"remaining":72,"reset5h":"3h 42m","weekly":84,"resetWeek":"5d 06h","color":"purple"},
-    {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","priority":"P2","health":99.5,"quietSlot":9,"groups":[{"label":"groupGemini","remaining":86,"reset":"4h 25m"},{"label":"groupClaudeGPT","remaining":74,"reset":"4h 25m"}],"color":"teal"}
+    {"name":"Codex","provider":"codex","plan":"Pro 20x","planTone":"enterprise","priority":"P1","requests":41200,"successRate":99.76,"tokens":315180000,"cache":95.4,"health":99.8,"health5hRequests":4820,"health5hFailed":10,"quietSlot":6,"healthBuckets":["ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","warn","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"],"remaining":41,"reset5h":"2h 14m","window5hTokens":7.01,"window5hCost":8.92,"weekly":68,"resetWeek":"4d 18h","windowWeekTokens":70.4,"windowWeekCost":76.8,"subscriptionDaysLeft":18,"subscriptionCycleDays":30,"color":"blue"},
+    {"name":"Claude","provider":"claude","plan":"Max 5x","planTone":"gold","priority":"P1","requests":31480,"successRate":99.84,"tokens":231400000,"cache":95.1,"health":99.9,"health5hRequests":3640,"health5hFailed":4,"quietSlot":13,"healthBuckets":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","ok"],"remaining":72,"reset5h":"3h 42m","window5hTokens":4.82,"window5hCost":8.64,"weekly":84,"resetWeek":"5d 06h","windowWeekTokens":15.84,"windowWeekCost":24.0,"subscriptionDaysLeft":11,"subscriptionCycleDays":30,"color":"purple"},
+    {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","priority":"P2","requests":20100,"successRate":99.54,"tokens":142840000,"cache":93.0,"health":99.5,"health5hRequests":2410,"health5hFailed":12,"quietSlot":9,"healthBuckets":["ok","ok","ok","ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","warn","ok","ok","ok","ok","ok","ok","quiet","ok","ok","ok","ok","warn","ok","ok","ok"],"groups":[{"label":"groupGemini","remaining":86,"reset":"4h 25m","tokens":3.12,"cost":3.68},{"label":"groupClaudeGPT","remaining":74,"reset":"4h 25m","tokens":4.96,"cost":6.42}],"subscriptionDaysLeft":24,"subscriptionCycleDays":30,"color":"teal"}
   ],
+  "quotaHistory": {
+    "fiveHour": {
+      "remaining":41,"reset":"2h 14m",
+      "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,81,80,79,78,77,76,75,74,73,72,71,70,69,68,67,66,65,64,63,62,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41],
+      "quotaTokens":[0.22,0.18,0.54,0.62,0.33,0.76,0.47,0.52,0.91,0.64,0.88,0.94],
+      "quotaRequests":[34,28,82,94,50,116,72,78,138,98,132,140],
+      "quotaCost":8.92
+    },
+    "weekly": {
+      "remaining":68,"reset":"4d 18h",
+      "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,86,85,84,83,82,81,80,79,78,77,74,73,72,71,70,69,68],
+      "quotaTokens":[6.8,8.2,9.4,7.6,10.2,8.8,9.6,9.8],
+      "quotaRequests":[900,1080,1240,1000,1340,1160,1260,1300],
+      "quotaCost":76.80
+    }
+  },
   "day": {
     "requests":[3140,2690,2020,3960,6810,8380,7410,10320,9280,11670,14440,12660],
     "tokens":[315180000,231400000,142840000],
@@ -18,19 +34,20 @@
     "successRate":99.74,
     "p95TTFT":2.4,
     "p95Latency":7.8,
-    "scatterSamples":48,
+    "scatterSamples":27,
     "speeds":[23.9,51.63,50.96],
     "speedEarlier":[20.8,47.9,52.4],
     "scatter":[[0.18,0.8],[0.22,1.9],[0.28,1.1],[0.34,3.2],[0.39,1.6],[0.46,4.8],[0.52,2.3],[0.59,1.5],[0.65,5.9],[0.72,3.1],[0.81,2.4],[0.88,6.7],[0.96,4.2],[1.06,2.9],[1.15,7.3],[1.24,4.9],[1.36,3.6],[1.48,6.4],[1.62,5.1],[1.74,7.6],[1.88,4.4],[2.02,6.9],[2.18,5.8],[2.32,7.8],[2.4,6.3],[2.68,9.4],[3.08,10.2]],
     "quota":[100,97,92,87,81,76,70,64,58,52,46,41],
     "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,81,80,79,78,77,76,75,74,73,72,71,70,69,68,67,66,65,64,63,62,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41],
     "quotaTokens":[0.22,0.18,0.54,0.62,0.33,0.76,0.47,0.52,0.91,0.64,0.88,0.94],
+    "quotaRequests":[34,28,82,94,50,116,72,78,138,98,132,140],
     "quotaCost":8.92,
     "events":[
-      {"time":"14:32:08","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":2480,"input":2330,"cached":2200,"output":150,"speed":24.0,"cost":0.0038,"code":200,"latency":6.25,"ttft":0.62,"ok":true},
-      {"time":"14:31:56","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":1836,"input":1620,"cached":1530,"output":216,"speed":51.7,"cost":0.0058,"code":200,"latency":4.18,"ttft":0.34,"ok":true},
-      {"time":"14:31:42","model":2,"endpoint":"/v1/chat/completions","protocol":"SSE","tokens":4102,"input":3790,"cached":3580,"output":312,"speed":51.0,"cost":0.0031,"code":200,"latency":6.12,"ttft":0.41,"ok":true},
-      {"time":"14:31:30","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":0,"input":0,"cached":0,"output":0,"speed":0,"cost":0,"code":504,"latency":5.0,"ttft":0,"ok":false}
+      {"time":"14:32:08","model":0,"client":"codex-cli","clientName":"Codex CLI","endpoint":"/v1/responses","protocol":"WS","stream":true,"tokens":2480,"input":2330,"cached":2200,"cacheWrite":80,"output":150,"reasoning":48,"speed":24.0,"cost":0.0038,"code":200,"latency":6.25,"ttft":0.62,"ok":true,"rawLog":{"requestInfo":"GET /v1/responses (WS · stream)\nmodel: gpt-6-astra · client: Codex CLI\nstatus: 200 OK · 6.25s (TTFT 0.62s)","headers":"x-session-id: 3c8e1d74-6a29-4f08-e4b2\nx-request-id: req_01j9k4m2a8x0\ncontent-type: application/json","responseKey":"logApiResponse","response":"{\"id\":\"resp_01j9k4\",\"status\":\"completed\",\"usage\":{\"input_tokens\":2330,\"cached_tokens\":2200,\"cache_write\":80,\"output_tokens\":150,\"reasoning_tokens\":48}}"}},
+      {"time":"14:31:56","model":1,"client":"claude-code","clientName":"Claude Code","endpoint":"/v1/messages","protocol":"SSE","stream":true,"tokens":1836,"input":1620,"cached":1530,"cacheWrite":64,"output":216,"reasoning":72,"speed":51.7,"cost":0.0058,"code":200,"latency":4.18,"ttft":0.34,"ok":true,"rawLog":{"requestInfo":"POST /v1/messages (SSE · stream)\nmodel: claude-opus-5-5 · client: Claude Code\nstatus: 200 OK · 4.18s (TTFT 0.34s)","headers":"x-session-id: 7f4a9c2e-8b14-4d30-a81f\nanthropic-version: 2026-01-01\ncontent-type: text/event-stream","responseKey":"logApiResponse","response":"{\"id\":\"msg_01k8p2\",\"stop_reason\":\"end_turn\",\"usage\":{\"input_tokens\":1620,\"cache_read\":1530,\"cache_write\":64,\"output_tokens\":216,\"reasoning_tokens\":72}}"}},
+      {"time":"14:31:42","model":2,"client":"t3-code","clientName":"T3 Code","endpoint":"/v1/chat/completions","protocol":"SSE","stream":true,"tokens":4102,"input":3790,"cached":3580,"cacheWrite":120,"output":312,"reasoning":96,"speed":51.0,"cost":0.0031,"code":200,"latency":6.12,"ttft":0.41,"ok":true,"rawLog":{"requestInfo":"POST /v1/chat/completions (SSE · stream)\nmodel: gemini-4-carbon · client: T3 Code\nstatus: 200 OK · 6.12s (TTFT 0.41s)","headers":"x-session-id: 9b2f5a10-4c73-4e82-d90c\nx-request-id: req_01j9k3r9c4t2\ncontent-type: text/event-stream","responseKey":"logApiResponse","response":"{\"id\":\"chatcmpl_9f41\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":3790,\"cached_tokens\":3580,\"cache_write\":120,\"completion_tokens\":312,\"reasoning_tokens\":96}}"}},
+      {"time":"14:31:30","model":0,"client":"codex-cli","clientName":"Codex CLI","endpoint":"/v1/responses","protocol":"WS","stream":true,"tokens":0,"input":0,"cached":0,"cacheWrite":0,"output":0,"reasoning":0,"speed":0,"cost":0,"code":504,"latency":5.0,"ttft":0,"ok":false,"rawLog":{"requestInfo":"GET /v1/responses (WS · stream)\nmodel: gpt-6-astra · client: Codex CLI\nstatus: 504 Gateway Timeout · 5.00s","headers":"x-session-id: 3c8e1d74-6a29-4f08-e4b2\nx-request-id: req_01j9k3d1f7n8\nretry-after: 3","responseKey":"logApiResponseError","response":"{\"error\":{\"type\":\"upstream_timeout\",\"code\":504,\"message\":\"Upstream stream timed out after 5000ms\",\"billed_tokens\":0}}"}}
     ]
   },
   "week": {
@@ -42,19 +59,139 @@
     "successRate":99.62,
     "p95TTFT":3.1,
     "p95Latency":9.6,
-    "scatterSamples":312,
+    "scatterSamples":22,
     "speeds":[23.9,51.63,50.96],
     "speedEarlier":[21.6,49.1,49.8],
     "scatter":[[0.24,1.2],[0.36,1.9],[0.48,2.5],[0.62,3.1],[0.75,2.7],[0.88,3.9],[1.02,4.4],[1.18,3.8],[1.34,5.2],[1.48,4.9],[1.64,6.1],[1.82,5.7],[1.96,6.9],[2.12,6.4],[2.28,7.6],[2.44,8.2],[2.62,7.5],[2.78,8.8],[2.94,9.3],[3.1,8.9],[3.38,10.4],[3.62,11.1]],
     "quota":[100,93,86,75,65,53,41],
     "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,81,80,79,78,77,76,75,74,73,72,71,70,69,68,67,66,65,64,63,62,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41],
     "quotaTokens":[2.3,3.2,4.1,5.2,4.6,6.4,7.8],
+    "quotaRequests":[310,432,554,702,620,864,1054],
     "quotaCost":42.86,
     "events":[
-      {"time":"11/15 16:42","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":8490,"input":8080,"cached":7720,"output":410,"speed":51.6,"cost":0.0196,"code":200,"latency":7.94,"ttft":0.54,"ok":true},
-      {"time":"11/14 09:18","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":6320,"input":6120,"cached":5810,"output":200,"speed":23.9,"cost":0.0098,"code":200,"latency":8.36,"ttft":0.68,"ok":true},
-      {"time":"11/13 21:06","model":2,"endpoint":"/v1/chat/completions","protocol":"SSE","tokens":12740,"input":12280,"cached":11640,"output":460,"speed":51.0,"cost":0.0082,"code":200,"latency":9.02,"ttft":0.58,"ok":true},
-      {"time":"11/12 11:02","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":0,"input":0,"cached":0,"output":0,"speed":0,"cost":0,"code":504,"latency":5.0,"ttft":0,"ok":false}
+      {"time":"11/15 16:42","model":1,"client":"claude-code","clientName":"Claude Code","endpoint":"/v1/messages","protocol":"SSE","stream":true,"tokens":8490,"input":8080,"cached":7720,"cacheWrite":210,"output":410,"reasoning":132,"speed":51.6,"cost":0.0196,"code":200,"latency":7.94,"ttft":0.54,"ok":true,"rawLog":{"requestInfo":"POST /v1/messages (SSE · stream)\nmodel: claude-opus-5-5 · client: Claude Code\nstatus: 200 OK · 7.94s (TTFT 0.54s)","headers":"x-session-id: 7f4a9c2e-8b14-4d30-a81f\nanthropic-version: 2026-01-01\ncontent-type: text/event-stream","responseKey":"logApiResponse","response":"{\"id\":\"msg_01h4v9\",\"stop_reason\":\"end_turn\",\"usage\":{\"input_tokens\":8080,\"cache_read\":7720,\"cache_write\":210,\"output_tokens\":410,\"reasoning_tokens\":132}}"}},
+      {"time":"11/14 09:18","model":0,"client":"codex-cli","clientName":"Codex CLI","endpoint":"/v1/responses","protocol":"WS","stream":true,"tokens":6320,"input":6120,"cached":5810,"cacheWrite":180,"output":200,"reasoning":64,"speed":23.9,"cost":0.0098,"code":200,"latency":8.36,"ttft":0.68,"ok":true,"rawLog":{"requestInfo":"GET /v1/responses (WS · stream)\nmodel: gpt-6-astra · client: Codex CLI\nstatus: 200 OK · 8.36s (TTFT 0.68s)","headers":"x-session-id: 3c8e1d74-6a29-4f08-e4b2\nx-request-id: req_01h2m8x1k4p0\ncontent-type: application/json","responseKey":"logApiResponse","response":"{\"id\":\"resp_01h2m8\",\"status\":\"completed\",\"usage\":{\"input_tokens\":6120,\"cached_tokens\":5810,\"cache_write\":180,\"output_tokens\":200,\"reasoning_tokens\":64}}"}},
+      {"time":"11/13 21:06","model":2,"client":"t3-code","clientName":"T3 Code","endpoint":"/v1/chat/completions","protocol":"SSE","stream":true,"tokens":12740,"input":12280,"cached":11640,"cacheWrite":340,"output":460,"reasoning":148,"speed":51.0,"cost":0.0082,"code":200,"latency":9.02,"ttft":0.58,"ok":true,"rawLog":{"requestInfo":"POST /v1/chat/completions (SSE · stream)\nmodel: gemini-4-carbon · client: T3 Code\nstatus: 200 OK · 9.02s (TTFT 0.58s)","headers":"x-session-id: 9b2f5a10-4c73-4e82-d90c\nx-request-id: req_01h0w5q2m9r1\ncontent-type: text/event-stream","responseKey":"logApiResponse","response":"{\"id\":\"chatcmpl_4d18\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":12280,\"cached_tokens\":11640,\"cache_write\":340,\"completion_tokens\":460,\"reasoning_tokens\":148}}"}},
+      {"time":"11/12 11:02","model":0,"client":"codex-cli","clientName":"Codex CLI","endpoint":"/v1/responses","protocol":"WS","stream":true,"tokens":0,"input":0,"cached":0,"cacheWrite":0,"output":0,"reasoning":0,"speed":0,"cost":0,"code":504,"latency":5.0,"ttft":0,"ok":false,"rawLog":{"requestInfo":"GET /v1/responses (WS · stream)\nmodel: gpt-6-astra · client: Codex CLI\nstatus: 504 Gateway Timeout · 5.00s","headers":"x-session-id: 3c8e1d74-6a29-4f08-e4b2\nx-request-id: req_01g9n2f6b3z4\nretry-after: 3","responseKey":"logApiResponseError","response":"{\"error\":{\"type\":\"upstream_timeout\",\"code\":504,\"message\":\"Upstream stream timed out after 5000ms\",\"billed_tokens\":0}}"}}
     ]
+  },
+  "sessions": [
+    {"id":"7f4a9c2e-8b14-4d30-9a71-5e2c8f10a81f","shortId":"7f4a…a81f","client":"claude-code","clientName":"Claude Code","timeRange":"14:04 – 14:32","requests":48,"success":48,"failed":0,"successRate":100.0,"healthBuckets":[5,5,5,5,0,5,5,5,5,5,0,5,5,5,5,5],"primaryModel":"Claude Opus 5.5","primaryProvider":"claude","extraModels":2,"modelShares":[{"name":"Claude Opus 5.5","provider":"claude","share":78},{"name":"Gemini 4 Carbon","provider":"gemini","share":14},{"name":"GPT 6 Astra","provider":"openai","share":8}],"subagents":4,"avgTtft":0.38,"avgLatency":4.42,"tokens":2840000,"input":2680000,"cached":2540000,"cacheWrite":68000,"output":160000,"reasoning":42000,"cacheRate":94.8,"cost":5.18},
+    {"id":"3c8e1d74-6a29-4f08-b52e-9d04c217e4b2","shortId":"3c8e…e4b2","client":"codex-cli","clientName":"Codex CLI","timeRange":"13:18 – 14:29","requests":64,"success":63,"failed":1,"successRate":98.44,"healthBuckets":[5,5,5,5,5,5,0,5,5,3,5,5,5,5,5,5],"primaryModel":"GPT 6 Astra","primaryProvider":"openai","extraModels":1,"modelShares":[{"name":"GPT 6 Astra","provider":"openai","share":84},{"name":"Claude Opus 5.5","provider":"claude","share":16}],"subagents":2,"avgTtft":0.58,"avgLatency":6.15,"tokens":4120000,"input":3910000,"cached":3660000,"cacheWrite":94000,"output":210000,"reasoning":76000,"cacheRate":93.6,"cost":4.54},
+    {"id":"9b2f5a10-4c73-4e82-8d19-2a6b7c39d90c","shortId":"9b2f…d90c","client":"t3-code","clientName":"T3 Code","timeRange":"11:42 – 13:56","requests":32,"success":32,"failed":0,"successRate":100.0,"healthBuckets":[0,5,5,5,5,0,5,5,5,5,5,5,0,5,5,5],"primaryModel":"Claude Opus 5.5","primaryProvider":"claude","extraModels":2,"modelShares":[{"name":"Claude Opus 5.5","provider":"claude","share":52},{"name":"GPT 6 Astra","provider":"openai","share":31},{"name":"Gemini 4 Carbon","provider":"gemini","share":17}],"subagents":6,"avgTtft":0.44,"avgLatency":5.08,"tokens":1960000,"input":1830000,"cached":1680000,"cacheWrite":52000,"output":130000,"reasoning":38000,"cacheRate":91.8,"cost":2.86}
+  ],
+  "ranking": {
+    "ttftScale": {"t0":0,"t1":200,"t2":300,"t3":600,"labels":["0ms","200ms","300ms","600ms+"]},
+    "boards": {
+      "usage": {
+        "total30d":"1.18T","total30dValue":1180.0,"today":"32.40B","todayValue":32.40,
+        "sparkline":[112.29,105.45,106.66,124.31,105.75,130.07,112.74,138.74,128.61,115.38],
+        "podium":[
+          {"rank":1,"handle":"kuro-dev","initials":"KD","hue":"#8b5cf6","clients":["keeper"],"value":2480000000,"display":"2.48B","pct":100},
+          {"rank":2,"handle":"mira.ai","initials":"MA","hue":"#f59e0b","clients":["keeper","oh-my-cpa"],"value":1960000000,"display":"1.96B","pct":79},
+          {"rank":3,"handle":"zenith-ops","initials":"ZO","hue":"#0ea5e9","clients":["oh-my-cpa"],"value":1540000000,"display":"1.54B","pct":62}
+        ],
+        "rows":[
+          {"rank":4,"handle":"soren_lab","initials":"SL","hue":"#10b981","clients":["keeper"],"value":1280000000,"display":"1.28B","pct":52},
+          {"rank":5,"handle":"lin-studio","initials":"LS","hue":"#3b82f6","clients":["keeper"],"value":1120000000,"display":"1.12B","pct":45},
+          {"rank":14,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":689420000,"display":"689.42M","pct":28,"isSelf":true}
+        ]
+      },
+      "cost": {
+        "total30d":"$1.45M","total30dValue":1446100,"today":"$40,173","todayValue":40173,
+        "sparkline":[138518,129394,129683,152987,130077,158106,138268,171095,156592,141380],
+        "podium":[
+          {"rank":1,"handle":"kuro-dev","initials":"KD","hue":"#f43f5e","clients":["keeper"],"value":3420.5,"display":"$3,420.50","pct":100},
+          {"rank":2,"handle":"mira.ai","initials":"MA","hue":"#f59e0b","clients":["keeper","oh-my-cpa"],"value":2890.2,"display":"$2,890.20","pct":84},
+          {"rank":3,"handle":"akira.sh","initials":"AS","hue":"#0ea5e9","clients":["keeper"],"value":2310.8,"display":"$2,310.80","pct":68}
+        ],
+        "rows":[
+          {"rank":4,"handle":"zenith-ops","initials":"ZO","hue":"#8b5cf6","clients":["oh-my-cpa"],"value":1845.4,"display":"$1,845.40","pct":54},
+          {"rank":5,"handle":"vortex-cc","initials":"VC","hue":"#0d9488","clients":["keeper"],"value":1520.1,"display":"$1,520.10","pct":44},
+          {"rank":12,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":929.5,"display":"$929.50","pct":27,"isSelf":true}
+        ]
+      },
+      "cache": {
+        "total30d":"92.3%","total30dValue":92.3,"today":"93.1%","todayValue":93.1,
+        "sparkline":[90.8,91.2,91.5,91.8,92.1,92.4,92.6,92.8,93.0,93.1],
+        "podium":[
+          {"rank":1,"handle":"lin-studio","initials":"LS","hue":"#0ea5e9","clients":["keeper"],"value":97.6,"display":"97.6%","pct":100},
+          {"rank":2,"handle":"soren_lab","initials":"SL","hue":"#f59e0b","clients":["keeper"],"value":96.8,"display":"96.8%","pct":99},
+          {"rank":3,"handle":"taki-cloud","initials":"TC","hue":"#6366f1","clients":["keeper","oh-my-cpa"],"value":96.1,"display":"96.1%","pct":98}
+        ],
+        "rows":[
+          {"rank":4,"handle":"nova-node","initials":"NN","hue":"#10b981","clients":["keeper"],"value":95.5,"display":"95.5%","pct":98},
+          {"rank":5,"handle":"kuro-dev","initials":"KD","hue":"#8b5cf6","clients":["keeper"],"value":95.1,"display":"95.1%","pct":97},
+          {"rank":7,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":94.8,"display":"94.8%","pct":97,"isSelf":true}
+        ]
+      },
+      "success": {
+        "total30d":"99.70%","total30dValue":99.70,"today":"99.73%","todayValue":99.73,
+        "sparkline":[99.58,99.62,99.65,99.68,99.66,99.71,99.72,99.74,99.73,99.73],
+        "podium":[
+          {"rank":1,"handle":"orion_io","initials":"OI","hue":"#10b981","clients":["keeper"],"value":99.92,"display":"99.92","pct":100},
+          {"rank":2,"handle":"soren_lab","initials":"SL","hue":"#f59e0b","clients":["keeper"],"value":99.86,"display":"99.86","pct":99},
+          {"rank":3,"handle":"akira.sh","initials":"AS","hue":"#0ea5e9","clients":["keeper","oh-my-cpa"],"value":99.81,"display":"99.81","pct":99}
+        ],
+        "rows":[
+          {"rank":4,"handle":"mira.ai","initials":"MA","hue":"#8b5cf6","clients":["keeper","oh-my-cpa"],"value":99.77,"display":"99.77","pct":99},
+          {"rank":5,"handle":"nova-node","initials":"NN","hue":"#14b8a6","clients":["keeper"],"value":99.74,"display":"99.74","pct":99},
+          {"rank":6,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":99.71,"display":"99.71","pct":99,"isSelf":true}
+        ]
+      },
+      "ttft": {
+        "total30d":"471ms","total30dValue":471,"today":"452ms","todayValue":452,
+        "sparkline":[512,498,488,482,476,469,465,461,456,452],
+        "podium":[
+          {"rank":1,"handle":"taki-cloud","initials":"TC","hue":"#10b981","clients":["keeper"],"value":186,"ttftMs":186,"display":"186ms","deltaMs":0,"zone":"fast","posPct":29.5},
+          {"rank":2,"handle":"nova-node","initials":"NN","hue":"#f59e0b","clients":["keeper"],"value":234,"ttftMs":234,"display":"234ms","deltaMs":48,"zone":"moderate","posPct":45.0},
+          {"rank":3,"handle":"orion_io","initials":"OI","hue":"#0ea5e9","clients":["oh-my-cpa"],"value":278,"ttftMs":278,"display":"278ms","deltaMs":92,"zone":"moderate","posPct":58.0}
+        ],
+        "rows":[
+          {"rank":4,"handle":"akira.sh","initials":"AS","hue":"#8b5cf6","clients":["keeper"],"value":326,"ttftMs":326,"display":"326ms","deltaMs":140,"zone":"slow","posPct":85.0},
+          {"rank":5,"handle":"vortex-cc","initials":"VC","hue":"#f43f5e","clients":["oh-my-cpa"],"value":388,"ttftMs":388,"display":"388ms","deltaMs":202,"zone":"slow","posPct":90.9},
+          {"rank":9,"handle":"keeper-node","initials":"KN","hue":"#2563eb","clients":["keeper"],"value":462,"ttftMs":462,"display":"462ms","deltaMs":276,"zone":"slow","posPct":93.9,"isSelf":true}
+        ]
+      }
+    },
+    "insights": {
+      "daily":[[12.32,10.91,5.98,3.86,2.54],[13.34,11.42,6.09,4.02,2.75],[14.1,11.62,6.16,4.23,2.95],[13.98,11.19,6.04,4.32,2.99],[13.35,10.59,5.95,4.34,2.92],[10.47,8.45,4.94,3.59,2.33],[10.04,8.4,5.03,3.57,2.23],[12.67,11.05,6.61,4.51,2.77],[13.37,11.97,6.99,4.6,2.85],[14.22,12.76,7.18,4.63,2.96],[14.57,12.78,6.93,4.5,3],[14.57,12.31,6.53,4.36,3.01],[11.91,9.7,5.16,3.59,2.51],[11.65,9.26,5.06,3.65,2.51],[14.56,11.57,6.59,4.82,3.21],[14.79,12.06,7.12,5.15,3.29],[14.95,12.7,7.62,5.34,3.31],[14.69,12.96,7.71,5.19,3.19],[14.47,13.01,7.51,4.9,3.06],[12.02,10.73,5.96,3.84,2.49],[12.23,10.6,5.69,3.72,2.51],[16.01,13.36,7.07,4.79,3.32],[16.86,13.6,7.28,5.14,3.58],[17.24,13.67,7.57,5.5,3.75],[16.61,13.28,7.67,5.6,3.68],[15.64,12.92,7.69,5.51,3.49],[12.36,10.64,6.39,4.41,2.72],[12.15,10.81,6.38,4.24,2.62],[15.84,14.24,8.12,5.26,3.32],[11.62,9.64,5.38,3.62,2.14]],
+      "weekly":[[13.6,14.9,7,4.8,3.4],[14,15.3,7.3,5,3.5],[14.2,15.4,7.5,5,3.6],[14.6,15.7,7.7,5.1,3.7],[15.3,16.4,8.1,5.4,3.8],[16,17.2,8.6,5.6,4],[16.2,17.2,8.7,5.7,4.1],[15.8,16.7,8.4,5.6,4],[15.5,16.4,8.2,5.5,3.9],[16.3,17,8.5,5.7,4.1],[18.2,19,9.4,6.4,4.6],[20.7,21.4,10.6,7.2,5.3],[22.6,23.4,11.4,7.9,5.8],[23.8,24.5,11.8,8.3,6.1],[24.8,25.3,12.1,8.6,6.3],[26.2,26.6,12.7,9.1,6.7],[27.9,28.3,13.3,9.7,7.1],[29,29.2,13.7,10,7.3],[28.7,28.8,13.5,9.9,7.3],[27.9,27.8,13.1,9.6,7],[28.2,27.9,13.2,9.7,7],[30.7,30.2,14.4,10.5,7.6],[34.6,34,16.4,11.9,8.5],[38.3,37.4,18.2,13.1,9.4],[40.5,39.3,19.5,13.8,9.8],[41.6,40.3,20.2,14.2,10],[43.2,41.5,21.2,14.7,10.3],[45.6,43.6,22.5,15.5,10.8],[47.5,45.2,23.7,16.1,11.2],[47.4,45,23.8,16.1,11.2],[45.8,43.1,23,15.5,10.7],[44.7,41.9,22.5,15.1,10.5],[46.8,43.6,23.5,15.8,10.9],[52,48.3,26,17.5,12.1],[58,53.6,28.7,19.6,13.5],[62.2,57.1,30.4,20.9,14.5],[64.1,58.6,31,21.5,14.9],[65.7,59.8,31.3,22,15.4],[68.6,62.1,32.3,23,16.1],[71.9,64.8,33.3,24.1,16.9],[73,65.4,33.4,24.4,17.2],[70.9,63.2,32,23.6,16.7],[67.9,60.3,30.4,22.6,16.1],[68.3,60.3,30.3,22.8,16.2],[74,65,32.7,24.6,17.5],[82.4,72,36.4,27.4,19.6],[89.3,77.6,39.6,29.6,21.2],[92.6,80,41.2,30.6,21.9],[93.9,80.7,42.1,31,22.2],[96.3,82.5,43.6,31.8,22.7],[100.3,85.5,45.9,33.1,23.5],[102.8,87,47.5,33.8,24],[55.2,46.5,25.8,18.1,12.8]],
+      "models":[
+        {"name":"Claude Opus 5.5","provider":"claude","color":"#397cf5","share":35.0,"sparkline":[39.76,37.8,36.08,43.36,38.12,44.43,38.72,50.11,44.61,39.61],"metrics":{"usage":412.6,"cost":742680,"cache":94.2,"requests":42.8,"okRate":99.84,"ttftMs":410,"latencyS":4.62},"deltas":{"usage":"+18.4%","cost":"+14.2%","cache":"+1.4 pp","requests":"+15.8%","okRate":"+0.08 pp","ttftMs":"-36ms","latencyS":"-0.28s"},"tokenMix":{"cacheRead":84.6,"input":2.8,"cacheWrite":2.4,"output":6.8,"reasoning":3.4}},
+        {"name":"GPT 6 Astra","provider":"openai","color":"#11b48d","share":29.5,"sparkline":[33.95,30.23,31.42,37.85,30.53,37.72,34.34,40.63,36.84,34.69],"metrics":{"usage":348.2,"cost":383020,"cache":93.4,"requests":39.4,"okRate":99.76,"ttftMs":540,"latencyS":5.84},"deltas":{"usage":"+11.2%","cost":"+9.6%","cache":"+0.9 pp","requests":"+10.4%","okRate":"+0.05 pp","ttftMs":"-24ms","latencyS":"-0.19s"},"tokenMix":{"cacheRead":83.2,"input":3.4,"cacheWrite":2.5,"output":6.7,"reasoning":4.2}},
+        {"name":"Gemini 4 Carbon","provider":"gemini","color":"#9265ed","share":16.6,"sparkline":[18.23,16.93,18.63,20.64,16.81,22.45,19.16,21.92,21.75,19.88],"metrics":{"usage":196.4,"cost":235680,"cache":90.8,"requests":26.2,"okRate":99.68,"ttftMs":380,"latencyS":3.95},"deltas":{"usage":"+22.6%","cost":"+19.1%","cache":"+1.8 pp","requests":"+20.5%","okRate":"+0.11 pp","ttftMs":"-48ms","latencyS":"-0.31s"},"tokenMix":{"cacheRead":81.0,"input":5.6,"cacheWrite":2.6,"output":8.0,"reasoning":2.8}},
+        {"name":"DeepSeek V4","provider":"deepseek","color":"#f2a023","share":11.4,"sparkline":[12.11,12.25,12.68,13.49,12.06,15.68,12.46,15.43,15.52,13.12],"metrics":{"usage":134.8,"cost":53920,"cache":89.2,"requests":21.6,"okRate":99.42,"ttftMs":690,"latencyS":6.40},"deltas":{"usage":"+29.4%","cost":"+24.8%","cache":"+2.1 pp","requests":"+26.2%","okRate":"+0.19 pp","ttftMs":"-54ms","latencyS":"-0.42s"},"tokenMix":{"cacheRead":78.5,"input":6.8,"cacheWrite":2.7,"output":6.2,"reasoning":5.8}},
+        {"name":"Qwen 3.5 Coder","provider":"qwen","color":"#f35a7c","share":7.5,"sparkline":[8.24,8.24,7.85,8.97,8.23,9.79,8.06,10.65,9.89,8.08],"metrics":{"usage":88.0,"cost":30800,"cache":87.6,"requests":16.4,"okRate":99.58,"ttftMs":320,"latencyS":3.18},"deltas":{"usage":"+15.1%","cost":"+12.4%","cache":"+1.2 pp","requests":"+13.9%","okRate":"+0.06 pp","ttftMs":"-18ms","latencyS":"-0.15s"},"tokenMix":{"cacheRead":77.6,"input":8.6,"cacheWrite":2.4,"output":8.6,"reasoning":2.8}}
+      ]
+    }
+  },
+  "editorial": {
+    "tokenShare": {
+      "totalTokens":24600000,"totalCost":32.85,
+      "flows":[
+        {"name":"Claude Opus 5.5","provider":"claude","share":41.5,"tokens":10209000,"input":9620000,"cacheRead":9140000,"cacheRate":95.0,"cost":18.42},
+        {"name":"GPT 6 Astra","provider":"openai","share":31.2,"tokens":7675200,"input":7280000,"cacheRead":6840000,"cacheRate":94.0,"cost":8.44},
+        {"name":"Gemini 4 Carbon","provider":"gemini","share":18.8,"tokens":4624800,"input":4340000,"cacheRead":3960000,"cacheRate":91.2,"cost":5.15},
+        {"name":"DeepSeek V4","provider":"deepseek","share":8.5,"tokens":2091000,"input":1920000,"cacheRead":1705000,"cacheRate":88.8,"cost":0.84}
+      ]
+    },
+    "tokenComposition": {
+      "totalTokens":24600000,"cacheShare":88.0,"reasoningTokens":432000,"tokenRequests":3180,
+      "segments":[
+        {"key":"tokenCacheRead","tone":"cacheRead","tokens":21645000,"share":88.0},
+        {"key":"tokenUncached","tone":"input","tokens":816000,"share":3.3},
+        {"key":"tokenCacheWrite","tone":"cacheWrite","tokens":699000,"share":2.8},
+        {"key":"tokenOutput","tone":"output","tokens":1440000,"share":5.9}
+      ]
+    },
+    "subscriptionRoi": {
+      "summary":{"monthlySpend":319.99,"fullQuotaValue":1781.00,"actualValue":1216.80,"blendedReturn":3.8},
+      "accounts":[
+        {"name":"Codex","provider":"codex","plan":"Pro 20x","planTone":"enterprise","monthlySpend":200,"costPerPoint":2.40,"week100":240,"fullMonthlyValue":1040.00,"avgWeeklyUsage":78,"actualMonthlyValue":811.20,"returnMultiple":4.1},
+        {"name":"Claude","provider":"claude","plan":"Max 5x","planTone":"gold","monthlySpend":100,"costPerPoint":1.50,"week100":150,"fullMonthlyValue":650.00,"avgWeeklyUsage":54,"actualMonthlyValue":351.00,"returnMultiple":3.5},
+        {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","monthlySpend":19.99,"costPerPoint":0.21,"week100":21,"fullMonthlyValue":91.00,"avgWeeklyUsage":60,"actualMonthlyValue":54.60,"returnMultiple":2.7}
+      ]
+    }
   }
 }

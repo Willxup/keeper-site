@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 const { launchBrowser } = await import(process.env.BROWSER_TEST_RUNTIME);
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
 const demo = JSON.parse(await readFile(new URL('../src/demo.json', import.meta.url), 'utf8'));
-const views = ['overview', 'realtime', 'analysis', 'request-events', 'credentials', 'quota-history'];
+const views = ['overview', 'realtime', 'analysis', 'ranking', 'request-events', 'credentials', 'quota-history'];
 assert.ok(!/data:image\/(png|webp|jpeg)|assets\/screenshots|CLIProxyAPI Integration/.test(html));
 for (const engine of ['chromium', 'webkit']) {
   const browser = await launchBrowser(engine);
@@ -40,6 +40,11 @@ for (const engine of ['chromium', 'webkit']) {
       assert.equal(await page.locator('footer a[href="https://github.com/Willxup/cpa-usage-keeper"]').count(), 1);
       assert.equal(await page.locator('footer a[href*="LICENSE"]').count(), 0);
       assert.equal(await page.locator('main p:not(.deployment-intro), .eyebrow, .intro, .product-caption, .detail-pills').count(), 0);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(250, 249, 246)', 'warm paper background is applied to body');
+      assert.equal(await page.locator('#detail-diagnostics').evaluate(el => getComputedStyle(el).scale), 'none', 'editorial diagnostics renders at native 1:1 scale');
+      assert.equal(await page.locator('#detail-quota').evaluate(el => getComputedStyle(el).scale), 'none', 'editorial quota ROI renders at native 1:1 scale');
+      assert.match(await page.locator('#detail-diagnostics').innerText(), /88\.0%/);
+      assert.match(await page.locator('#detail-quota').innerText(), /3\.8x/);
       const overviewStyle = await page.locator('#preview-main').evaluate(el => {const matrix = new DOMMatrix(getComputedStyle(el).transform); return {radius:getComputedStyle(el).borderRadius,upright:matrix.a===1 && matrix.b===0 && matrix.c===0 && matrix.d===1};});
       assert.equal(overviewStyle.radius,'24px');
       assert.equal(overviewStyle.upright,true);
@@ -147,8 +152,14 @@ for (const engine of ['chromium', 'webkit']) {
       for (const [languages,expected] of cases) assert.equal(await page.evaluate(l => detectLanguage(l),languages),expected);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       assert.equal(await page.locator('.backdrop > .coolGlow').evaluate(el => getComputedStyle(el).animationName),'none');
+      await page.locator('#theme-toggle').click();
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(21, 20, 18)', 'dark charcoal background applies in dark mode');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `dark mode has zero overflow ${engine}/${width}`);
+      await page.locator('#theme-toggle').click();
+      assert.equal(await page.locator('html').getAttribute('data-theme'), null);
       assert.deepEqual(errors,[]);
-      console.log(`PASS ${engine} ${width}px: 3 languages × 6 demos; full login backdrop; equal-width tabs; unified Token Trends card; interactive legend; no time switches; logo/footer; no screenshots; chart data; selection/focus; keyboard; overflow; no clipped/overlapping cards`);
+      console.log(`PASS ${engine} ${width}px: 3 languages × 7 demos + dark theme + native 1:1 editorials`);
       await context.close();
     }
     const noJS = await browser.newContext({ javaScriptEnabled: false });

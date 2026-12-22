@@ -22,7 +22,7 @@ for(const engine of ['chromium','webkit']){
     assert.equal(headerClear,true,`${engine}/${width}/${language}: header nav clears brand and language switcher`);
     const arrowsInside=await page.locator('.install-choice').evaluateAll(nodes=>nodes.every(n=>{const cr=n.getBoundingClientRect(),ar=n.querySelector('[aria-hidden]').getBoundingClientRect();return ar.right<=cr.right+0.5}));
     assert.equal(arrowsInside,true,`${engine}/${width}/${language}: install arrows stay inside cards`);
-    for(const view of ['overview','realtime','analysis','request-events','credentials','quota-history']){
+    for(const view of ['overview','realtime','analysis','ranking','request-events','credentials','quota-history']){
      await page.locator(`#tab-${view}`).click();
      const bounds=await page.evaluate(()=>{
       const rect=document.querySelector('.site').getBoundingClientRect();
@@ -33,7 +33,7 @@ for(const engine of ['chromium','webkit']){
      assert.equal(bounds.overflow,false,`${engine}/${width}/${language}/${view}: no page overflow`);
     }
    }
-   console.log(`PASS ${engine}/${width}: gutters, 3 locales × 6 scenes`);
+   console.log(`PASS ${engine}/${width}: gutters, 3 locales × 7 scenes`);
   }
   await page.close();
  }finally{await browser.close()}

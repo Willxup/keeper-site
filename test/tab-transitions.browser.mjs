@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {launchBrowser}=await import(process.env.BROWSER_TEST_RUNTIME);
 const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
-const views=['overview','realtime','analysis','request-events','credentials','quota-history'];
+const views=['overview','realtime','analysis','ranking','request-events','credentials','quota-history'];
 for(const engine of ['chromium','webkit']){
  const browser=await launchBrowser(engine);
  try{
@@ -26,7 +26,7 @@ for(const engine of ['chromium','webkit']){
     assert.ok(Math.max(...sizes.map(s=>s.next))-Math.min(...sizes.map(s=>s.next))<=1,`${engine}/${width}/${language}: following section does not jump`);
     assert.equal(await page.locator('.product-stage').count(),1,'measurement clones are removed');
    }
-   console.log(`PASS ${engine}/${width}: six tabs × three locales, stable section positions, responsive indicator`);
+   console.log(`PASS ${engine}/${width}: seven tabs × three locales, stable section positions, responsive 1D indicator`);
   }
   await page.setViewportSize({width:390,height:900});
   await page.locator('#tab-request-events').click();
@@ -39,7 +39,8 @@ for(const engine of ['chromium','webkit']){
   await page.locator('footer .brand').click();
   await page.waitForFunction(()=>scrollY<1);
   assert.ok(await page.locator('header').evaluate(el=>el.getBoundingClientRect().top>=0),'return-to-top includes navigation');
-  assert.equal(await page.locator('#detail-diagnostics').evaluate(el=>getComputedStyle(el).scale),'0.8','approved chart scale is unchanged');
+  assert.equal(await page.locator('#detail-diagnostics').evaluate(el=>getComputedStyle(el).scale),'none','editorial showcase renders at crisp native 1:1 scale');
+  assert.equal(await page.locator('#detail-quota').evaluate(el=>getComputedStyle(el).scale),'none','quota ROI showcase renders at crisp native 1:1 scale');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
   const animationCount=await page.evaluate(()=>{document.querySelector('#tab-overview').click();return {panel:document.querySelector('#screen').getAnimations().length,indicator:document.querySelector('.tab-indicator').getAnimations().length}});
