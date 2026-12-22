@@ -68,19 +68,6 @@ function setTheme(value, persist = false) {
     try { localStorage.setItem('keeper-site-theme', theme); } catch { /* 受限上下文忽略持久化。 */ }
   }
 }
-// 显式 URL、已选语言、浏览器偏好依次生效；书写体系优先于地区。
-function detectLanguage(languages) {
-  for (const value of languages) {
-    const tag = value.toLowerCase();
-    if (/^zh(?:-|$)/.test(tag)) {
-      if (tag.includes('hant')) return 'zh-tw';
-      if (tag.includes('hans')) return 'zh-cn';
-      return /(?:^|-)(tw|hk|mo)(?:-|$)/.test(tag) ? 'zh-tw' : 'zh-cn';
-    }
-    if (/^en(?:-|$)/.test(tag)) return 'en';
-  }
-  return 'en';
-}
 function renderDemo() {
   hideChartTooltip?.();
   const cards = renderPreview(currentView,period,language,selection);
@@ -303,15 +290,14 @@ document.addEventListener('click',event => {
   const swapped = attribute === 'data-ranking-model' ? `[data-ranking-model="${value === '-1' ? previousModel : -1}"]` : `[${attribute}="${value}"]`;
   document.querySelector(`${scope} ${swapped}`)?.focus({preventScroll:true});
 });
-let saved;
-try { saved = localStorage.getItem('keeper-site-language'); } catch { /* 私密模式不依赖持久化。 */ }
-const rawExplicit = new URLSearchParams(location.search).get('lang')?.trim();
-const explicit = rawExplicit ? (Object.hasOwn(copy, rawExplicit.toLowerCase()) ? rawExplicit.toLowerCase() : /^(?:zh|en)(?:-|$)/i.test(rawExplicit) ? detectLanguage([rawExplicit]) : null) : null;
-let savedTheme;
-try { savedTheme = localStorage.getItem('keeper-site-theme'); } catch { /* 私密模式不依赖持久化。 */ }
-const rawTheme = new URLSearchParams(location.search).get('theme')?.trim().toLowerCase();
-setTheme(rawTheme === 'dark' || rawTheme === 'light' ? rawTheme : (savedTheme === 'dark' ? 'dark' : 'light'));
+// 语言与主题已由 head 中的 boot.js 确定，这里只负责沿用。
+const rootData = document.documentElement.dataset;
+setTheme(rootData.theme);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+  if ('themeAuto' in rootData) setTheme(event.matches ? 'dark' : 'light');
+});
 themeToggle?.addEventListener('click', () => {
+  delete rootData.themeAuto;
   setTheme(theme === 'dark' ? 'light' : 'dark', true);
   // 地址栏带主题参数时同步更新，否则刷新会被旧参数覆盖。
   const url = new URL(location.href);
@@ -319,7 +305,8 @@ themeToggle?.addEventListener('click', () => {
   url.searchParams.set('theme', theme);
   try { history.replaceState(null, '', url); } catch { /* 受限上下文忽略历史替换。 */ }
 });
-setLanguage(explicit || (Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en'])), true);
+setLanguage(document.documentElement.lang, true);
+delete rootData.langPending;
 function closeLanguageMenu(restoreFocus = false) {
   languageMenu.hidden = true;
   languageTrigger.setAttribute('aria-expanded','false');

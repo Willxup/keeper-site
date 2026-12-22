@@ -37,6 +37,8 @@ test('build publishes only the self-contained HTML into dist', async () => {
   const headHtml = html.match(/<head>([\s\S]*?)<\/head>/)?.[1] || '';
   assert.match(headHtml, /<meta name="theme-color" content="#faf9f6">/);
   assert.match(headHtml, /keeper-site-theme/, 'head contains synchronous theme init script');
+  assert.match(headHtml, /keeper-site-language/, 'head resolves the visitor language before first paint');
+  assert.doesNotMatch(html, /\/\* BOOT \*\//);
   assert.equal((html.match(/Illustrative data · No live accounts connected/g) || []).length, 1, 'previewCopy is embedded only once');
   assert.match(html, /const previewCopy = copy;/);
   assert.equal((html.match(/id="keeper-wordmark"/g) || []).length, 1, 'Keeper wordmark SVG is defined once');

@@ -22,7 +22,7 @@ const trimCss = css => css
   .replace(/\s*([{}:;,>])\s*/g, (match, token) => token === ':' && match.startsWith(' ') ? ' :' : token)
   .replace(/;}/g, '}')
   .trim();
-const trimGlsl = source => source
+const trimLines = source => source
   .split('\n')
   .map(line => line.trim())
   .filter(line => line && !line.startsWith('//'))
@@ -48,19 +48,20 @@ const logo = await read('assets/keeper-logo-light.svg');
 const favicon = await read('assets/keeper-icon.svg');
 const backdrop = (await read('src/backdrop.js'))
   .replace('export function mountLoginBackdrop', 'function mountLoginBackdrop')
-  .replace(/(const (?:vertexSource|fragmentSource) = `)([\s\S]*?)(`;)/g, (_, pre, body, post) => `${pre}${trimGlsl(body)}${post}`);
+  .replace(/(const (?:vertexSource|fragmentSource) = `)([\s\S]*?)(`;)/g, (_, pre, body, post) => `${pre}${trimLines(body)}${post}`);
 const icons = (await read('src/icons.mjs')).replaceAll('export function ', 'function ');
 let renderer = await read('src/preview.mjs');
 renderer = renderer.replace(/^import demo .*;$/m, () => `const demo = ${JSON.stringify(demo)};`)
   .replace(/^import previewCopy .*;$/m, () => 'const previewCopy = copy;')
   .replace(/^import \{.*\} from '\.\/icons\.mjs';$/m, () => icons)
   .replaceAll('export function ', 'function ');
+const boot = await read('src/boot.js');
 let app = await read('src/app.js');
 app = app.replace('/* COPY */', () => JSON.stringify(copy)).replace('/* PREVIEW_RENDERER */', () => renderer).replace('/* LOGIN_BACKDROP */', () => backdrop);
-new vm.Script(app);
+for (const script of [boot, app]) new vm.Script(script);
 let html = (await read('src/index.html')).replace('asset:favicon', () => encodeSvgDataUri(favicon));
 const css = trimCss(await read('src/style.css') + '\n' + await read('src/backdrop.css') + '\n' + await read('src/preview.css'));
-html = html.replace('/* STYLES */', () => css).replace('/* APP */', () => app);
+html = html.replace('/* BOOT */', () => trimLines(boot)).replace('/* STYLES */', () => css).replace('/* APP */', () => app);
 const logoSvg = compactSvg(logo)
   .replace(/<title id="keeper-logo-title">Keeper<\/title>/, '')
   .replace('fill="#111111"', 'fill="var(--ink)"');
