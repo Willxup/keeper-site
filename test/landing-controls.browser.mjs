@@ -47,6 +47,13 @@ for(const engine of ['chromium','webkit']){
   await page.locator('#language').click();await page.locator('.hero-logo').click();
   assert.equal(await page.locator('#language-menu').isVisible(),false);
   await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  await page.goto('https://keeper.test/?lang=zh-TW');
+  assert.equal(await page.locator('html').getAttribute('lang'),'zh-tw','mixed-case lang query param is honored');
+  await page.evaluate(()=>{history.replaceState=()=>{throw new Error('Blocked')}});
+  await page.locator('#language').click();
+  await page.locator('[data-language="zh-cn"]').click();
+  assert.equal(await page.locator('html').getAttribute('lang'),'zh-cn');
+  assert.equal(await page.locator('#language-menu').isVisible(),false,'menu closes even if replaceState throws');
   assert.deepEqual(errors,[]);
   console.log(`PASS ${engine}/${width}: equal hero buttons, five documented deployments, title casing, localized custom language menu and keyboard/persistence`);
   await page.close();

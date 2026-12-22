@@ -4,11 +4,14 @@ import { providerBrandIcon, uiIcon } from './icons.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sum = values => values.reduce((total, value) => total + value, 0);
-const compact = value => value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : value >= 1e3 ? (value / 1e3).toFixed(2) + 'K' : String(value);
+const median = values => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+const compact = value => value >= 1e9 ? (value / 1e9).toFixed(2) + 'B' : value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : value >= 1e3 ? (value / 1e3).toFixed(2) + 'K' : String(value);
 const color = name => `var(--demo-${name})`;
 const svg = (body, label, viewBox = '0 0 400 140') => `<svg viewBox="${viewBox}" role="img" aria-label="${escape(label)}">${body}</svg>`;
-const grid = () => [20, 60, 100].map(y => `<path d="M10 ${y}H390" class="plot-grid"/>`).join('');
-const axis = (t, period) => `<div class="plot-axis"><span>${t[period === 'day' ? 'axisDayStart' : 'axisWeekStart']}</span><span>${t[period === 'day' ? 'axisDayEnd' : 'axisWeekEnd']}</span></div>`;
 const pill = (text, tone = 'neutral') => `<span class="meta-pill" data-tone="${tone}">${text}</span>`;
 const header = (title, meta = '', tint = 'neutral') => {
   if (!meta || (Array.isArray(meta) && !meta.length)) return `<div class="demo-card-heading">${title}</div>`;
@@ -17,17 +20,6 @@ const header = (title, meta = '', tint = 'neutral') => {
   return `<div class="demo-card-head"><div class="demo-card-heading">${title}</div><div class="card-meta-pills">${badges}</div></div>`;
 };
 const metric = (label, value, tint = '') => `<div class="mini-metric"><span>${label}</span><strong${tint ? ` style="color:${color(tint)}"` : ''}>${value}</strong></div>`;
-function lineChart(values, tint, label, fixedMax) {
-  const max = fixedMax || Math.max(...values) * 1.12;
-  const points = values.map((value, index) => [10 + index * 380 / (values.length - 1), 120 - value / max * 108]);
-  const path = points.map(([x,y], index) => {
-    if (!index) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
-    const [previousX,previousY] = points[index-1];
-    const middle = ((previousX+x)/2).toFixed(1);
-    return `C${middle} ${previousY.toFixed(1)} ${middle} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join(' ');
-  return svg(`${grid()}<path d="${path} L390 125H10Z" fill="${color(tint)}" opacity=".18"/><path d="${path}" fill="none" stroke="${color(tint)}" stroke-width="2.5" stroke-linejoin="round"/>${points.map(([x,y], index) => `<circle cx="${x}" cy="${y}" r="3" fill="${color(tint)}"><title>${index + 1}: ${values[index]}</title></circle>`).join('')}`, label).replace('<svg ', '<svg preserveAspectRatio="none" ');
-}
 function scatter(data, t) {
   const xPos = v => +(38 + Math.min(4, v) / 4 * 364).toFixed(1);
   const yPos = v => +(132 - Math.min(12, v) / 12 * 110).toFixed(1);
@@ -40,19 +32,17 @@ function scatter(data, t) {
   return svg(`${hGrid}${vGrid}${refs}${plot}<text x="38" y="13" class="plot-label">${t.duration}</text><text x="220" y="160" text-anchor="middle" class="plot-label">TTFT →</text>`, t.latency, '0 0 420 164');
 }
 function speeds(data, t, scope = 'stage') {
-  const maximum = Math.max(1, ...data.speeds, ...(data.speedEarlier || []));
+  const rawMax = Math.max(1, ...data.speeds, ...(data.speedEarlier || []));
+  const topTick = Math.ceil(rawMax / 10) * 10;
   const rows = demo.models.map((model, index) => {
     const recent = data.speeds[index];
     const earlier = data.speedEarlier ? data.speedEarlier[index] : recent * 0.92;
-    const barMax = Math.max(1, ...data.speeds);
-    const pct = +(recent / barMax * 100).toFixed(2);
-    const p1 = +(earlier / maximum * 100).toFixed(2);
-    const p2 = +(recent / maximum * 100).toFixed(2);
-    const left = Math.min(p1, p2), span = Math.abs(p2 - p1);
+    const p1 = +(earlier / topTick * 100).toFixed(2);
+    const p2 = +(recent / topTick * 100).toFixed(2);
+    const left = Math.min(p1, p2), span = +(Math.abs(p2 - p1)).toFixed(2);
     const c = color(model.color);
-    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${pct}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
+    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${p2}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
   }).join('');
-  const topTick = Math.ceil(maximum / 10) * 10;
   return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span></span><div><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div><span></span></div></div>`;
 }
 function donut(data, t, selected, scope = 'analysis') {
@@ -77,7 +67,8 @@ function stackedBars(data, t, selected) {
   const series = buildTokenSeries(data);
   const bucketTotals = data.requests.map((_, i) => sum(series.map(vals => vals[i])));
   const peak = Math.max(1, ...bucketTotals);
-  const ceiling = Math.ceil(peak * 1.1 / 500000) * 500000;
+  const unit = Math.max(500000, 10 ** Math.floor(Math.log10(peak)) / 2);
+  const ceiling = Math.ceil(peak * 1.1 / unit) * unit;
   const step = 348 / data.requests.length;
   const gridLines = [0, 0.5, 1].map(frac => {
     const y = +(124 - frac * 102).toFixed(1);
@@ -106,7 +97,8 @@ function requestTable(data, t, selected, scope = 'req') {
 }
 function requestInspector(event, t, number, scope = 'req') {
   const model = demo.models[event.model];
-  const banner = `<div class="inspector-banner"><div class="inspector-model">${providerBrandIcon(model.provider, model.name, `${scope}-insp`)}<div><strong>${model.name}</strong><span>POST ${event.endpoint} · ${event.time}</span></div></div><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></div>`;
+  const method = event.protocol === 'WS' ? 'GET' : 'POST';
+  const banner = `<div class="inspector-banner"><div class="inspector-model">${providerBrandIcon(model.provider, model.name, `${scope}-insp`)}<div><strong>${model.name}</strong><span>${method} ${event.endpoint} · ${event.time}</span></div></div><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></div>`;
   const stats = `<div class="inspector-grid">${metric(t.duration, event.latency.toFixed(2) + 's')}${metric('TTFT', event.ok ? event.ttft.toFixed(2) + 's' : '—')}${metric(t.streamSpeed, event.ok ? event.speed.toFixed(1) + ' t/s' : 'HTTP ' + event.code)}${metric('Tokens', number(event.tokens), event.ok ? 'blue' : '')}</div>`;
   if (!event.ok) {
     return `${banner}${stats}<div class="inspector-alert">${uiIcon('alert')}<span>HTTP ${event.code} · ${t.upstreamTimeout}</span></div>`;
@@ -170,16 +162,16 @@ function quotaCombo(data,t) {
     previous = index;
   }
   const displayedPoints = [...visibleBars].map(index => points[index]);
-  const step = 344/displayedPoints.length;
-  const x = index => 38+(index+.5)*step;
-  const barWidth = step*.6;
+  const step = 298/displayedPoints.length;
+  const x = index => 42+(index+.5)*step;
+  const barWidth = step*.62;
   const bars = displayedPoints.map((point,index) => {
-    const height = point.tokens/tokenMax*110;
+    const height = point.tokens/tokenMax*88;
     const color = point.direct ? '#2563eb' : '#d97706';
     const fill = point.direct ? '#93c5fd' : '#fde68a';
     return `<rect data-quota-series="tokens" data-observation="${point.direct ? 'direct' : 'averaged'}" x="${x(index)-barWidth/2}" y="${130-height}" width="${barWidth}" height="${height}" rx="1" fill="${fill}" stroke="${color}" stroke-width=".5"><title>${point.direct ? t.quotaDirect : t.quotaAveraged} · ${compact(point.tokens)} Token/1% · $${point.cost.toFixed(2)}/1% · ${point.remaining}%</title></rect>`;
   }).join('');
-  const costs = smoothCurve(displayedPoints.map((point,index) => [x(index),130-point.cost/costMax*110]));
+  const costs = smoothCurve(displayedPoints.map((point,index) => [x(index),130-point.cost/costMax*88]));
   const startRemaining = data.quotaObservations[0], endRemaining = data.quotaObservations.at(-1);
   const remaining = `M38 ${(130-startRemaining/100*110).toFixed(2)} ` + displayedPoints.map((point,index) => `L${x(index).toFixed(2)} ${(130-point.remaining/100*110).toFixed(2)}`).join(' ') + ` L382 ${(130-endRemaining/100*110).toFixed(2)}`;
   const chart = svg(`${bars}<path data-quota-series="cost" d="${costs}" fill="none" stroke="#ff5a40" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><path data-quota-series="remaining" data-start="${startRemaining}" data-end="${endRemaining}" d="${remaining}" fill="none" stroke="rgba(120,113,108,.68)" stroke-width="2" vector-effect="non-scaling-stroke"/>`,t.quotaTrend,'38 20 344 110').replace('<svg ','<svg preserveAspectRatio="none" ');
@@ -213,7 +205,8 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
   const series = buildTokenSeries(data), total = sum(data.tokens);
   const visible = series.map((values,index) => values.map(value => hidden.includes(index) ? 0 : value));
   const visibleTotal = sum(data.tokens.filter((_, index) => !hidden.includes(index)));
-  const peak = Math.max(1,...data.requests.map((_,index) => sum(visible.map(values => values[index]))));
+  const rawPeak = Math.max(0,...data.requests.map((_,index) => sum(visible.map(values => values[index]))));
+  const peak = rawPeak > 0 ? rawPeak : Math.max(1,...data.requests.map((_,index) => sum(series.map(values => values[index]))));
   const scale = 10**Math.floor(Math.log10(peak));
   const ceiling = Math.ceil(peak*1.08/scale)*scale;
   let lower = data.requests.map(() => 0);
@@ -226,8 +219,7 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
     return hidden.includes(index) ? '' : `<g><path data-token-area="${index}" d="${path}" fill="${tokenColors[index]}"><title>${escape(demo.models[index].name)}: ${compact(data.tokens[index])}</title></path><path d="${topLine}" fill="none" stroke="${tokenStrokes[index]}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
   }).join('');
   const gridLines = [0,60,120,180,240].map(y => `<path d="M0 ${y}H800" class="plot-grid" vector-effect="non-scaling-stroke"/>`).join('');
-  const ticks = period === 'week' ? [0,data.requests.length-1] : [0,3,6,9,data.requests.length-1];
-  const labels = ticks.map((index,tick) => `<span style="left:${index/(data.requests.length-1)*100}%">${period === 'week' ? (tick === 0 ? t.axisWeekStart : t.axisWeekEnd) : String(Math.round(index*24/data.requests.length)).padStart(2,'0')+':00'}</span>`).join('');
+  const labels = (period === 'week' ? [[0, t.axisWeekStart], [1, t.axisWeekEnd]] : [[0, '00:00'], [0.25, '06:00'], [0.5, '12:00'], [0.75, '18:00'], [1, '24:00']]).map(([pos, text]) => `<span style="left:${pos * 100}%">${text}</span>`).join('');
   const legend = demo.models.map((model,index) => `<button type="button" data-token-series="${index}" aria-pressed="${!hidden.includes(index)}" aria-label="${escape(model.name)} · ${compact(data.tokens[index])} Tokens · ${(data.tokens[index]/total*100).toFixed(1)}%"><span class="token-series-name"><i style="background:${tokenColors[index]}"></i>${escape(model.name)}</span><span class="token-series-value">${compact(data.tokens[index])}<small>${(data.tokens[index]/total*100).toFixed(1)}%</small></span></button>`).join('');
   return `<div class="token-trend-heading">${header(t.tokenTrends)}<div class="token-total"><strong data-metric="tokens">${compact(visibleTotal)}</strong><span>Tokens</span></div></div><div class="token-chart" role="img" aria-label="${escape(t.tokenTrends)}"><div class="token-y-axis">${[1,.75,.5,.25,0].map(value => `<span style="top:${(1-value)*100}%">${compact(ceiling*value)}</span>`).join('')}</div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">${gridLines}${areas}</svg><div class="token-x-axis">${labels}</div></div><div class="token-series-wrap"><div class="token-series-list">${legend}</div></div>`;
 }
@@ -279,12 +271,13 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
     case 'quota-history': {
       const consumed = data.quota[0] - data.quota.at(-1);
       const totalQuotaTokens = sum(data.quotaTokens);
-      const perPointTokens = compact(Math.round(totalQuotaTokens * 1e6 / consumed));
-      const perPointCost = (data.quotaCost / consumed).toFixed(2);
+      const pts = quotaEfficiencyPoints(data);
+      const medianTokens = compact(Math.round(median(pts.map(p => p.tokens))));
+      const medianCost = median(pts.map(p => p.cost)).toFixed(2);
       const fullTokens = (totalQuotaTokens / consumed * 100).toFixed(2) + 'M';
       const fullCost = (data.quotaCost / consumed * 100).toFixed(2);
-      main = header(t.quotaTrend, [{text: t.cycleInProgress, tone: 'blue'}, {text: t.weekly}]) + `<div class="quota-chart-value"><div><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="orange">${perPointTokens} · $${perPointCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
-      accent = header(t.cycleSummary, [{text: `${consumed}% / 100%`, tone: 'blue'}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(1)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${perPointTokens} · $${perPointCost}</strong></div><div class="cycle-efficiency-box"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong></div></div>`;
+      main = header(t.quotaTrend, [{text: t.cycleInProgress, tone: 'blue'}, {text: t.fiveHour}]) + `<div class="quota-chart-value"><div><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="orange">${medianTokens} · $${medianCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
+      accent = header(t.cycleSummary, [{text: `${consumed}% / 100%`, tone: 'blue'}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(2)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${medianTokens} · $${medianCost}</strong></div><div class="cycle-efficiency-box"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong></div></div>`;
       break;
     }
     default: {

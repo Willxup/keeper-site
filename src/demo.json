@@ -10,9 +10,9 @@
     {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","priority":"P2","health":99.5,"quietSlot":9,"groups":[{"label":"groupGemini","remaining":86,"reset":"4h 25m"},{"label":"groupClaudeGPT","remaining":74,"reset":"4h 25m"}],"color":"teal"}
   ],
   "day": {
-    "requests":[840,720,540,1060,1820,2240,1980,2760,2480,3120,3860,3386],
-    "tokens":[8420000,6180000,3820000],
-    "costs":[11.48,14.62,6.58],
+    "requests":[3140,2690,2020,3960,6810,8380,7410,10320,9280,11670,14440,12660],
+    "tokens":[315180000,231400000,142840000],
+    "costs":[342.40,418.20,168.90],
     "cacheRate":94.8,
     "cacheTrend":[90.2,92.6,91.8,93.4,94.1,92.8,93.5,95.1,94.2,93.8,95.6,94.8],
     "successRate":99.74,
@@ -27,16 +27,16 @@
     "quotaTokens":[0.22,0.18,0.54,0.62,0.33,0.76,0.47,0.52,0.91,0.64,0.88,0.94],
     "quotaCost":8.92,
     "events":[
-      {"time":"14:32:08","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":2480,"input":1920,"cached":1810,"output":560,"speed":60.9,"cost":0.0042,"code":200,"latency":1.24,"ttft":0.32,"ok":true},
-      {"time":"14:31:56","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":1836,"input":1420,"cached":1340,"output":416,"speed":67.1,"cost":0.0068,"code":200,"latency":0.86,"ttft":0.24,"ok":true},
-      {"time":"14:31:42","model":2,"endpoint":"/v1/chat/completions","protocol":"SSE","tokens":4102,"input":3290,"cached":3120,"output":812,"speed":67.1,"cost":0.0031,"code":200,"latency":1.62,"ttft":0.41,"ok":true},
-      {"time":"14:31:30","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":0,"input":0,"cached":0,"output":0,"speed":0,"cost":0,"code":502,"latency":2.4,"ttft":0,"ok":false}
+      {"time":"14:32:08","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":2480,"input":2330,"cached":2200,"output":150,"speed":24.0,"cost":0.0038,"code":200,"latency":6.25,"ttft":0.62,"ok":true},
+      {"time":"14:31:56","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":1836,"input":1620,"cached":1530,"output":216,"speed":51.7,"cost":0.0058,"code":200,"latency":4.18,"ttft":0.34,"ok":true},
+      {"time":"14:31:42","model":2,"endpoint":"/v1/chat/completions","protocol":"SSE","tokens":4102,"input":3790,"cached":3580,"output":312,"speed":51.0,"cost":0.0031,"code":200,"latency":6.12,"ttft":0.41,"ok":true},
+      {"time":"14:31:30","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":0,"input":0,"cached":0,"output":0,"speed":0,"cost":0,"code":504,"latency":5.0,"ttft":0,"ok":false}
     ]
   },
   "week": {
-    "requests":[19420,21260,18640,24800,26900,28120,24806],
-    "tokens":[62800000,43600000,21900000],
-    "costs":[92.64,103.21,34.89],
+    "requests":[68420,74260,65640,86800,94900,98120,88860],
+    "tokens":[982400000,684200000,341800000],
+    "costs":[1068.40,1242.80,412.60],
     "cacheRate":92.6,
     "cacheTrend":[88.2,89.6,91.3,90.8,92.2,93.4,92.6],
     "successRate":99.62,
@@ -51,10 +51,10 @@
     "quotaTokens":[2.3,3.2,4.1,5.2,4.6,6.4,7.8],
     "quotaCost":42.86,
     "events":[
-      {"time":"11/15 16:42","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":8490,"input":7120,"cached":6840,"output":1370,"speed":52.4,"cost":0.0246,"code":200,"latency":2.12,"ttft":0.54,"ok":true},
-      {"time":"11/14 09:18","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":6320,"input":5410,"cached":5120,"output":910,"speed":48.2,"cost":0.0118,"code":200,"latency":1.56,"ttft":0.42,"ok":true},
-      {"time":"11/13 21:06","model":2,"endpoint":"/v1/chat/completions","protocol":"SSE","tokens":12740,"input":10900,"cached":10240,"output":1840,"speed":54.8,"cost":0.0094,"code":200,"latency":2.86,"ttft":0.68,"ok":true},
-      {"time":"11/12 11:02","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":0,"input":0,"cached":0,"output":0,"speed":0,"cost":0,"code":502,"latency":3.1,"ttft":0,"ok":false}
+      {"time":"11/15 16:42","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":8490,"input":8080,"cached":7720,"output":410,"speed":51.6,"cost":0.0196,"code":200,"latency":7.94,"ttft":0.54,"ok":true},
+      {"time":"11/14 09:18","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":6320,"input":6120,"cached":5810,"output":200,"speed":23.9,"cost":0.0098,"code":200,"latency":8.36,"ttft":0.68,"ok":true},
+      {"time":"11/13 21:06","model":2,"endpoint":"/v1/chat/completions","protocol":"SSE","tokens":12740,"input":12280,"cached":11640,"output":460,"speed":51.0,"cost":0.0082,"code":200,"latency":9.02,"ttft":0.58,"ok":true},
+      {"time":"11/12 11:02","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":0,"input":0,"cached":0,"output":0,"speed":0,"cost":0,"code":504,"latency":5.0,"ttft":0,"ok":false}
     ]
   }
 }

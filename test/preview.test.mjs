@@ -20,7 +20,7 @@ test('Token Trends preserves model totals and supports independently hidden seri
     assert.doesNotMatch(markup,/NaN|undefined|keeper-stat|<img/);
     assert.doesNotMatch(renderOverview(period,language,[1]),/data-token-area="1"/);
     const empty = renderOverview(period,language,[0,1,2]);
-    assert.doesNotMatch(empty,/data-token-area=|NaN|undefined/);
+    assert.doesNotMatch(empty,/data-token-area=|NaN|undefined|>0\.5<|>1\.5</);
     assert.equal((empty.match(/aria-pressed="false"/g) || []).length,3);
     assert.match(renderPreview('overview',period,language).accent,/token-activity-heatmap/);
   }
@@ -77,9 +77,11 @@ test('both model-speed charts use the requested names, precision and bounded bar
       for (const name of ['GPT 6 Astra','Claude Opus 5.5','Gemini 4 Carbon']) assert.ok(markup.includes(name));
       for (const speed of ['23.9','51.63','50.96']) assert.ok(markup.includes(`${speed} <small>t/s</small>`));
       const widths = [...markup.matchAll(/width:([\d.]+)%;background:/g)].map(match => Number(match[1]));
+      const recents = [...markup.matchAll(/speed-node recent" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
       assert.equal(widths.length,3);
-      assert.ok(widths.every(width => width >= 0 && width <= 100));
-      assert.equal(Math.max(...widths),100);
+      assert.ok(widths.every(width => width > 0 && width <= 100));
+      assert.deepEqual(widths, recents, 'bar widths and recent dumbbell markers share the exact same t/s scale');
+      assert.deepEqual(widths, [23.9, 51.63, 50.96].map(v => +(v / 60 * 100).toFixed(2)));
     }
   }
 });
@@ -93,7 +95,7 @@ test('demo fixtures keep account usage within the aggregate and current quotas c
     assert.ok(data.quota.every(value => value >= 0 && value <= 100));
     assert.ok(data.quotaTokens.reduce((a,b) => a+b,0)*1e6 <= data.tokens[0]);
     assert.ok(data.quotaCost <= data.costs[0]);
-    assert.ok(data.events.every(event => event.model < demo.models.length && event.tokens >= 0 && event.ttft <= event.latency));
+    assert.ok(data.events.every(event => event.model < demo.models.length && event.tokens >= 0 && event.input + event.output === event.tokens && event.cached <= event.input && event.ttft <= event.latency && (!event.ok || Math.abs(event.output / event.latency - event.speed) < 0.05)));
   }
 });
 test('every demo renders accessible, localized markup without raster imagery', () => {
@@ -117,10 +119,13 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(rt.accent, /data-provider="claude"/);
     assert.match(rt.accent, /data-provider="gemini"/);
     const reqOk = renderPreview('request-events','day',language,{record:0});
+    assert.match(reqOk.accent, /GET \/v1\/responses/);
     assert.match(reqOk.accent, /inspector-cache-bar/);
+    const reqSse = renderPreview('request-events','day',language,{record:1});
+    assert.match(reqSse.accent, /POST \/v1\/messages/);
     const reqFail = renderPreview('request-events','day',language,{record:3});
     assert.match(reqFail.accent, /inspector-alert/);
-    assert.match(reqFail.accent, /HTTP 502/);
+    assert.match(reqFail.accent, /HTTP 504/);
     const creds = renderPreview('credentials','day',language);
     assert.match(creds.main, /data-provider="codex"/);
     assert.match(creds.main, /Pro 20x/);
@@ -128,6 +133,9 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(creds.accent, /data-provider="claude"/);
     assert.match(creds.third, /data-provider="antigravity"/);
     const quota = renderPreview('quota-history','day',language);
+    assert.match(quota.main, new RegExp(copy[language].fiveHour.replace('/', '\\/')));
+    assert.match(quota.accent, /7\.01M/);
+    assert.match(quota.accent, /111\.66K/);
     assert.match(quota.accent, /cycle-efficiency-grid/);
     assert.match(quota.accent, /11\.88M/);
   }
@@ -136,7 +144,7 @@ test('time ranges and record/model selection change the rendered data', () => {
   const day = renderPreview('overview','day');
   const week = renderPreview('overview','week');
   assert.notEqual(day.main,week.main);
-  assert.match(day.main, /18\.42M/);
+  assert.match(day.main, /689\.42M/);
   assert.match(renderPreview('request-events','day','en',{record:2}).accent,/4,102/);
   assert.match(renderPreview('analysis','day','en',{model:1}).main,/data-model="1" aria-pressed="true"/);
 });

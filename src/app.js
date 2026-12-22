@@ -91,8 +91,9 @@ function stabilizeStage(force = false) {
   stage.parentElement.append(probe);
   let height = 0;
   try {
+    const probeSelection = {model: -1, record: 0, hiddenTokens: [], scope: 'probe'};
     for (const view of views) {
-      const cards = renderPreview(view,period,language,selection);
+      const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
       probe.querySelector('.showcase-note h2').textContent = copy[language]['view-'+view];
       probe.querySelector('.main-card').innerHTML = cards.main;
@@ -192,9 +193,9 @@ document.addEventListener('click',event => {
 });
 let saved;
 try { saved = localStorage.getItem('keeper-site-language'); } catch { /* 私密模式不依赖持久化。 */ }
-const explicit = new URLSearchParams(location.search).get('lang');
-setLanguage(Object.hasOwn(copy,explicit) ? explicit : Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en']));
-selectView('overview');
+const rawExplicit = new URLSearchParams(location.search).get('lang')?.trim();
+const explicit = rawExplicit ? (Object.hasOwn(copy, rawExplicit.toLowerCase()) ? rawExplicit.toLowerCase() : /^(?:zh|en)(?:-|$)/i.test(rawExplicit) ? detectLanguage([rawExplicit]) : null) : null;
+setLanguage(explicit || (Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en'])));
 function closeLanguageMenu(restoreFocus = false) {
   languageMenu.hidden = true;
   languageTrigger.setAttribute('aria-expanded','false');
@@ -217,7 +218,10 @@ languageMenu.addEventListener('click',event => {
   setLanguage(option.dataset.language);
   try { localStorage.setItem('keeper-site-language',language); } catch { /* 不影响本次切换。 */ }
   const url = new URL(location.href);
-  if (url.searchParams.has('lang')) { url.searchParams.set('lang',language); history.replaceState(null,'',url); }
+  if (url.searchParams.has('lang')) {
+    url.searchParams.set('lang',language);
+    try { history.replaceState(null,'',url); } catch { /* 受限上下文忽略历史替换。 */ }
+  }
   closeLanguageMenu(true);
 });
 languageMenu.addEventListener('keydown',event => {

@@ -47,10 +47,18 @@ for (const engine of ['chromium', 'webkit']) {
 
     // 3. Request Events row selection toggles between cache telemetry and HTTP 502 error diagnostics, with AA badge contrast.
     await page.locator('#tab-request-events').click();
+    const endpointTruncated = await page.locator('#preview-main .req-model-text small').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
+    assert.equal(endpointTruncated, false, `${engine}: desktop request endpoints fit without truncation`);
+    const statusAligned = await page.evaluate(() => {
+      const h = document.querySelector('#preview-main .request-head > span:nth-child(3)').getBoundingClientRect();
+      const p = document.querySelector('#preview-main .request-row .status-pill').getBoundingClientRect();
+      return Math.abs((h.left + h.width / 2) - (p.left + p.width / 2)) <= 1.5;
+    });
+    assert.equal(statusAligned, true, `${engine}: Status header centers over status pills`);
     assert.equal(await page.locator('#preview-accent .inspector-cache-bar').count(), 1);
     await page.locator('#preview-main [data-record="3"]').click();
     assert.equal(await page.locator('#preview-accent .inspector-alert').count(), 1);
-    assert.match(await page.locator('#preview-accent').innerText(), /HTTP 502/);
+    assert.match(await page.locator('#preview-accent').innerText(), /HTTP 504/);
 
     const pillColors = await page.locator('#preview-main .status-pill').evaluateAll(nodes => nodes.map(node => {
       const style = getComputedStyle(node);
@@ -74,6 +82,26 @@ for (const engine of ['chromium', 'webkit']) {
       accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex)
     }));
     assert.ok(defaultZ.main > defaultZ.accent, `${engine}: Codex defaults to foreground`);
+    const rearClear = await page.evaluate(() => {
+      const main = document.querySelector('#preview-main').getBoundingClientRect();
+      const third = document.querySelector('#preview-third').getBoundingClientRect();
+      const claudeClear = [...document.querySelectorAll('#preview-accent .cred-health-strip strong, #preview-accent .quota-meter strong')].every(el => el.getBoundingClientRect().right <= third.left + 1);
+      const tracksClear = [...document.querySelectorAll('#preview-accent .quota-track, #preview-third .quota-track')].every(el => el.getBoundingClientRect().bottom <= main.top + 1);
+      return claudeClear && tracksClear;
+    });
+    assert.equal(rearClear, true, `${engine}: rear Claude and Antigravity quota bars/percentages are unobstructed`);
+    for (const checkWidth of [1100, 1200]) {
+      await page.setViewportSize({width: checkWidth, height: 900});
+      const subClear = await page.evaluate(w => {
+        const main = document.querySelector('#preview-main').getBoundingClientRect();
+        return [...document.querySelectorAll('#preview-accent .quota-track, #preview-third .quota-track')].every(el => {
+          const r = el.getBoundingClientRect();
+          return w < 1200 ? r.top >= main.bottom - 1 : r.bottom <= main.top + 1;
+        });
+      }, checkWidth);
+      assert.equal(subClear, true, `${engine}/${checkWidth}: credential quota tracks stay unobstructed`);
+    }
+    await page.setViewportSize({width: 1440, height: 900});
     const claudeCard = page.locator('#preview-accent');
     await claudeCard.scrollIntoViewIfNeeded();
     const claudeBox = await claudeCard.boundingBox();
@@ -84,6 +112,21 @@ for (const engine of ['chromium', 'webkit']) {
     }));
     assert.ok(hoverZ.accent > hoverZ.main, `${engine}: hovering rear credential card peeks forward`);
     await page.mouse.move(10, 10);
+    const healthContrast = await page.locator('#preview-main .cred-health-strip').evaluate(strip => {
+      const toRgb = cssColor => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 1;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 1, 1);
+        ctx.fillStyle = cssColor;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      };
+      const strong = strip.querySelector('strong');
+      return {fg: toRgb(getComputedStyle(strong).color), bg: toRgb(getComputedStyle(strip).backgroundColor)};
+    });
+    assert.ok((Math.max(luminance(healthContrast.fg), luminance(healthContrast.bg)) + 0.05) / (Math.min(luminance(healthContrast.fg), luminance(healthContrast.bg)) + 0.05) >= 4.5, `${engine}: 5h health score meets WCAG AA contrast`);
 
     assert.deepEqual(errors, []);
     console.log(`PASS ${engine}: instant tooltips, non-truncated legends, request error/cache inspector, AA badges, and interactive credential peek`);

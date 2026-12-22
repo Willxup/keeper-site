@@ -28,6 +28,14 @@ for(const engine of ['chromium','webkit']){
    }
    console.log(`PASS ${engine}/${width}: six tabs × three locales, stable section positions, responsive indicator`);
   }
+  await page.setViewportSize({width:390,height:900});
+  await page.locator('#tab-request-events').click();
+  await page.locator('#preview-main [data-record="3"]').click();
+  await page.locator('#language').click();await page.locator('[data-language="zh-cn"]').click();
+  const nextFailed=await page.evaluate(()=>document.querySelector('#details').getBoundingClientRect().top+scrollY);
+  await page.locator('#preview-main [data-record="0"]').click();
+  const nextOk=await page.evaluate(()=>document.querySelector('#details').getBoundingClientRect().top+scrollY);
+  assert.ok(Math.abs(nextOk-nextFailed)<=1,'stage height remains stable across failed/succeeded record selection');
   await page.locator('footer .brand').click();
   await page.waitForFunction(()=>scrollY<1);
   assert.ok(await page.locator('header').evaluate(el=>el.getBoundingClientRect().top>=0),'return-to-top includes navigation');

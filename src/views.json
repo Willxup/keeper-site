@@ -1,29 +1,26 @@
 {
- "en": {
-  "seeOriginal":"See the full product view", "interfaceDetail":"Inside Keeper",
-  "view-overview":"Every token.\nIn full view.", "description-overview":"From cumulative token trends to a year-round activity rhythm, your usage history stays clear at a glance.",
-  "view-realtime":"Spot the latency.\nTrace the flow.", "description-realtime":"Pair first-token latency with end-to-end duration and live throughput shifts across models.",
-  "view-analysis":"Where every\ntoken goes.", "description-analysis":"Rank models by share and estimated spend, and see how traffic shifts across the day.",
-  "view-request-events":"Every request,\nin full detail.", "description-request-events":"Move from aggregate curves to individual calls — inspect protocol, latency, cache hits, and upstream errors.",
-  "view-credentials":"Know what's ready.\nBefore you call.", "description-credentials":"Monitor 5-hour health strips, priority tiers, and remaining windows across all your providers.",
-  "view-quota-history":"What every\npercent delivers.", "description-quota-history":"Turn a remaining quota percentage into concrete token throughput, unit cost, and full-cycle projections."
- },
- "zh-cn": {
-  "seeOriginal":"查看完整产品界面", "interfaceDetail":"Keeper 产品细节",
-  "view-overview":"全局脉络，\n一目了然。", "description-overview":"从模型累计消耗到全年活动热力，让每一次流转都沉淀为清晰可读的轨迹。",
-  "view-realtime":"定位延迟，\n洞察流向。", "description-realtime":"对照首字延迟与完整耗时，直观捕捉各模型吞吐速度的前后变化。",
-  "view-analysis":"每份消耗，\n皆有归处。", "description-analysis":"按模型拆解用量占比与估算花费，看清全天各时段的负载构成。",
-  "view-request-events":"汇总背后，\n逐笔可查。", "description-request-events":"从宏观趋势下钻到单次请求，核验协议、耗时、缓存命中与上游异常。",
-  "view-credentials":"余量与健康，\n调用前先知。", "description-credentials":"同屏掌握多平台凭证的 5 小时健康度、调度优先级与窗口剩余额度。",
-  "view-quota-history":"每一格额度，\n皆知分量。", "description-quota-history":"回溯周期内每一格限额换来的真实 Token 与单点成本，推算满额产出。"
- },
- "zh-tw": {
-  "seeOriginal":"檢視完整產品介面", "interfaceDetail":"Keeper 產品細節",
-  "view-overview":"全局脈絡，\n一目了然。", "description-overview":"從模型累計消耗到全年活動熱力，讓每一次流轉都沉澱為清晰可讀的軌跡。",
-  "view-realtime":"定位延遲，\n洞察流向。", "description-realtime":"對照首字延遲與完整耗時，直觀捕捉各模型吞吐速度的前後變化。",
-  "view-analysis":"每份消耗，\n皆有歸處。", "description-analysis":"依模型拆解用量占比與估算花費，看清全天各時段的負載構成。",
-  "view-request-events":"彙總背後，\n逐筆可查。", "description-request-events":"從宏觀趨勢下鑽至單筆請求，核驗協定、耗時、快取命中與上游異常。",
-  "view-credentials":"餘量與健康，\n呼叫前先知。", "description-credentials":"同屏掌握多平台憑證的 5 小時健康度、調度優先順序與視窗剩餘配額。",
-  "view-quota-history":"每一格配額，\n皆知分量。", "description-quota-history":"回溯週期內每一格配額換來的真實 Token 與單點成本，推算滿額產出。"
- }
+  "en": {
+    "view-overview": "Every token.\nIn full view.",
+    "view-realtime": "Spot the latency.\nTrace the flow.",
+    "view-analysis": "Where every\ntoken goes.",
+    "view-request-events": "Every request,\nin full detail.",
+    "view-credentials": "Know what's ready.\nBefore you call.",
+    "view-quota-history": "What every\npercent delivers."
+  },
+  "zh-cn": {
+    "view-overview": "全局脉络，\n一目了然。",
+    "view-realtime": "定位延迟，\n洞察流向。",
+    "view-analysis": "每份消耗，\n皆有归处。",
+    "view-request-events": "汇总背后，\n逐笔可查。",
+    "view-credentials": "余量与健康，\n调用前先知。",
+    "view-quota-history": "每一格额度，\n皆知分量。"
+  },
+  "zh-tw": {
+    "view-overview": "全局脈絡，\n一目了然。",
+    "view-realtime": "定位延遲，\n洞察流向。",
+    "view-analysis": "每份消耗，\n皆有歸處。",
+    "view-request-events": "彙總背後，\n逐筆可查。",
+    "view-credentials": "餘量與健康，\n呼叫前先知。",
+    "view-quota-history": "每一格配額，\n皆知分量。"
+  }
 }

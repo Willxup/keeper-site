@@ -193,9 +193,9 @@ export function mountLoginBackdrop(host                , canvas                 
     if (renderer) host.dataset.renderer = 'webgl';
     syncAnimation();
   };
-  const resizeObserver = new ResizeObserver(resize);
+  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
   const themeObserver = new MutationObserver(render);
-  resizeObserver.observe(host);
+  resizeObserver?.observe(host);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   canvas.addEventListener('webglcontextlost', onContextLost);
   canvas.addEventListener('webglcontextrestored', onContextRestored);
@@ -207,7 +207,7 @@ export function mountLoginBackdrop(host                , canvas                 
 
   return () => {
     cancelAnimationFrame(frame);
-    resizeObserver.disconnect();
+    resizeObserver?.disconnect();
     themeObserver.disconnect();
     document.removeEventListener('visibilitychange', syncAnimation);
     reducedMotion.removeEventListener('change', syncAnimation);
