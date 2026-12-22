@@ -6,13 +6,20 @@ import {fileURLToPath} from 'node:url';
 
 const root = new URL('../', import.meta.url);
 
-test('build publishes only the self-contained HTML into dist', async () => {
+test('build publishes only the self-contained pages and robots.txt into dist', async () => {
   const output = execFileSync(process.execPath, [fileURLToPath(new URL('build.mjs', root))], {
     cwd: fileURLToPath(new URL('test/', root)),
     encoding: 'utf8'
   });
   assert.match(output, /Built dist\/index\.html/);
-  assert.deepEqual(await readdir(new URL('dist/', root)), ['index.html']);
+  assert.deepEqual((await readdir(new URL('dist/', root))).sort(), ['404.html', 'index.html', 'robots.txt']);
+  const missing = await readFile(new URL('dist/404.html', root), 'utf8');
+  assert.match(missing, /<meta name="robots" content="noindex">/);
+  assert.match(missing, /<a class="button primary" href="\/">/);
+  assert.match(missing, /MIT License/);
+  assert.doesNotMatch(missing, /asset:(?:logo|favicon)|\/\* (?:BOOT|STYLES) \*\//);
+  assert.ok(Buffer.byteLength(missing) < 48 * 1024, `404 page stays small (${Buffer.byteLength(missing)} B)`);
+  assert.equal(await readFile(new URL('dist/robots.txt', root), 'utf8'), 'User-agent: *\nAllow: /\n');
   const html = await readFile(new URL('dist/index.html', root), 'utf8');
   assert.match(html, /^<!doctype html>/i);
   const notice = html.match(/<!--\n(MIT License[\s\S]*?)\n-->/)?.[1];
