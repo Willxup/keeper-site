@@ -23,3 +23,7 @@ Use Node.js 24.x as specified in `.node-version`. Run `node build.mjs` to genera
 - [Keeper project](https://github.com/Willxup/cpa-usage-keeper)
 - [Installation guide](https://github.com/Willxup/cpa-usage-keeper#quick-start)
 - [Issues and feedback](https://github.com/Willxup/cpa-usage-keeper/issues)
+
+## License
+
+This project is open source under the [MIT License](./LICENSE).
