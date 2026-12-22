@@ -1,4 +1,14 @@
-# Keeper Website
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme-logo-light.svg" />
+    <img src="./assets/readme-logo-light.svg" alt="Keeper" width="480" />
+  </picture>
+</p>
+
+<h1 align="center">Keeper Website</h1>
+
+<p align="center">Every flow leaves a trace.</p>
 
 The official website for **[Keeper](https://github.com/Willxup/cpa-usage-keeper)** — a dashboard for preserving and exploring CLIProxyAPI usage history.
 
@@ -13,3 +23,7 @@ Use Node.js 24.x as specified in `.node-version`. Run `node build.mjs` to genera
 - [Keeper project](https://github.com/Willxup/cpa-usage-keeper)
 - [Installation guide](https://github.com/Willxup/cpa-usage-keeper#quick-start)
 - [Issues and feedback](https://github.com/Willxup/cpa-usage-keeper/issues)
+
+## License
+
+This project is open source under the [MIT License](./LICENSE).

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#faf9f6"><title>404 — CPA Usage Keeper</title><link rel="icon" type="image/svg+xml" href="asset:favicon"><script>/* BOOT */</script><style>/* STYLES */
+:root{--demo-blue:#2563eb}[data-theme='dark']{--demo-blue:#60a5fa}.hero{min-height:100svh;padding:56px 0}.hero-logo{width:min(320px,70%);margin:0 auto 40px}.hero-logo svg{transform:translateX(7%)}.hero .hero-actions{display:flex;width:auto}.hero .button{min-width:148px}.missing-code{margin:0 0 10px;font-size:14px;font-weight:650;letter-spacing:.08em;color:var(--muted-ink)}</style></head>
+<body><div class="backdrop-host" aria-hidden="true"><div class="backdrop"><span class="coolGlow"></span><span class="greenGlow"></span><span class="warmGlow"></span></div></div><div class="site">
+<main><section class="hero"><div class="hero-content"><div class="hero-logo"><img src="asset:logo" width="560" height="136" alt="KEEPER"></div><p class="missing-code">404</p><h1 class="missing-title"><span data-t="title">This page left no trace.</span></h1><div class="hero-actions"><a class="button primary" href="/"><span data-t="home">Back to home</span></a></div></div></section></main>
+</div>
+<script>
+(() => {
+  const copy = {
+    'zh-cn': {title: '此处，无迹可循。', home: '返回首页'},
+    'zh-tw': {title: '此處，無跡可循。', home: '返回首頁'}
+  }[document.documentElement.lang];
+  if (copy) document.querySelectorAll('[data-t]').forEach(el => { el.textContent = copy[el.dataset.t]; });
+  delete document.documentElement.dataset.langPending;
+})();
+</script></body></html>

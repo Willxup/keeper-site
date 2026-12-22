@@ -34,7 +34,7 @@ const header = (title, meta = '', tint = 'neutral') => {
   const badges = items.filter(Boolean).map(item => typeof item === 'string' ? pill(item, tint) : pill(item.label ? `<span>${item.label}</span><strong>${item.value}</strong>` : item.text, item.tone || tint)).join('');
   return `<div class="demo-card-head"><div class="demo-card-heading">${title}</div><div class="card-meta-pills">${badges}</div></div>`;
 };
-const metric = (label, value, tint = '') => `<div class="mini-metric"><span>${label}</span><strong${tint ? ` style="color:${color(tint)}"` : ''}>${value}</strong></div>`;
+const metric = (label, value, tint = '') => `<div class="mini-metric"><span>${label}</span><strong${tint ? ` style="--tint:${color(tint)}"` : ''}>${value}</strong></div>`;
 function scatter(data, t) {
   const xPos = v => +(38 + Math.min(4, v) / 4 * 364).toFixed(1);
   const yPos = v => +(136 - Math.min(12, v) / 12 * 110).toFixed(1);
