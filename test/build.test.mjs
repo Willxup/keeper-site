@@ -6,13 +6,29 @@ import {fileURLToPath} from 'node:url';
 
 const root = new URL('../', import.meta.url);
 
-test('build publishes only the self-contained pages and robots.txt into dist', async () => {
-  const output = execFileSync(process.execPath, [fileURLToPath(new URL('build.mjs', root))], {
-    cwd: fileURLToPath(new URL('test/', root)),
-    encoding: 'utf8'
-  });
+const build = (env = {}) => execFileSync(process.execPath, [fileURLToPath(new URL('build.mjs', root))], {
+  cwd: fileURLToPath(new URL('test/', root)),
+  encoding: 'utf8',
+  env: {...process.env, SITE_URL: '', CF_PAGES_URL: '', ...env}
+});
+
+test('share metadata uses the public address, and only the real domain becomes canonical', async () => {
+  const head = async env => { build(env); return (await readFile(new URL('dist/index.html', root), 'utf8')).match(/<head>[\s\S]*?<\/head>/)[0]; };
+  const preview = await head({CF_PAGES_URL: 'https://abc123.keeper.pages.dev'});
+  assert.match(preview, /property="og:image" content="https:\/\/abc123\.keeper\.pages\.dev\/share-card\.jpg"/);
+  assert.doesNotMatch(preview, /rel="canonical"|og:url/);
+  const production = await head({CF_PAGES_URL: 'https://abc123.keeper.pages.dev', SITE_URL: 'https://keeper.example/'});
+  assert.match(production, /<link rel="canonical" href="https:\/\/keeper\.example\/">/);
+  assert.match(production, /property="og:url" content="https:\/\/keeper\.example\/"/);
+  assert.match(production, /property="og:image" content="https:\/\/keeper\.example\/share-card\.jpg"/);
+  for (const name of ['og:title', 'og:description', 'og:image:width', 'og:image:height', 'og:image:alt', 'twitter:card']) assert.ok(production.includes(`"${name}"`), name);
+  assert.throws(() => execFileSync(process.execPath, [fileURLToPath(new URL('build.mjs', root))], {env: {...process.env, SITE_URL: 'keeper.example'}, stdio: 'pipe'}), 'an address without a scheme fails the build instead of publishing broken links');
+});
+
+test('build publishes only the self-contained pages, share card, and robots.txt into dist', async () => {
+  const output = build();
   assert.match(output, /Built dist\/index\.html/);
-  assert.deepEqual((await readdir(new URL('dist/', root))).sort(), ['404.html', 'index.html', 'robots.txt']);
+  assert.deepEqual((await readdir(new URL('dist/', root))).sort(), ['404.html', 'index.html', 'robots.txt', 'share-card.jpg']);
   const missing = await readFile(new URL('dist/404.html', root), 'utf8');
   assert.match(missing, /<meta name="robots" content="noindex">/);
   assert.match(missing, /<a class="button primary" href="\/">/);
@@ -22,6 +38,7 @@ test('build publishes only the self-contained pages and robots.txt into dist', a
   assert.equal(await readFile(new URL('dist/robots.txt', root), 'utf8'), 'User-agent: *\nAllow: /\n');
   const html = await readFile(new URL('dist/index.html', root), 'utf8');
   assert.match(html, /^<!doctype html>/i);
+  assert.doesNotMatch(html, /<!-- CANONICAL -->|site:share-card/);
   const notice = html.match(/<!--\n(MIT License[\s\S]*?)\n-->/)?.[1];
   assert.ok(notice, 'license notices are embedded as a non-rendered HTML comment');
   assert.ok(notice.includes(await readFile(new URL('LICENSE', root), 'utf8')));

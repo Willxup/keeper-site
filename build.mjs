@@ -3,6 +3,10 @@ import vm from 'node:vm';
 import { renderPreview, renderDetail } from './src/preview.mjs';
 const root = new URL('./', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
+// 分享图必须是绝对地址：正式域名用 SITE_URL 指定，未指定时使用 Cloudflare Pages 注入的部署地址。
+const originOf = value => value ? new URL(value).origin : '';
+const siteOrigin = originOf(process.env.SITE_URL);
+const assetOrigin = siteOrigin || originOf(process.env.CF_PAGES_URL);
 const compactSvg = svg => svg
   .replace(/>\s+</g, '><')
   .replace(/\s+\/>/g, '/>')
@@ -86,12 +90,16 @@ html = html.replace(/(data-t="([^"]+)"[^>]*>)([^<]*)(<\/)/g, (full, open, key, _
 for (const [id, value] of Object.entries({ 'view-title': copy.en['view-overview'] })) html = html.replace(new RegExp(`(id="${id}">)(</)`), (_, open, close) => `${open}${escapeHtml(value)}${close}`);
 const licenseNotice = await read('LICENSE');
 const withLicense = page => page.replace('<!doctype html>', () => `<!doctype html>\n<!--\n${licenseNotice}\n-->`);
-html = withLicense(html);
+// 只有正式域名才写 canonical，避免把临时部署地址交给搜索引擎。
+html = withLicense(html)
+  .replace('<!-- CANONICAL -->', () => siteOrigin ? `<link rel="canonical" href="${siteOrigin}/"><meta property="og:url" content="${siteOrigin}/">` : '')
+  .replace('site:share-card.jpg', () => `${assetOrigin}/share-card.jpg`);
 // 没有 404.html 时 Cloudflare Pages 会把所有未知地址当成首页返回 200。
 const outputs = {
   'index.html': html,
   '404.html': withLicense(fillShell(await read('src/404.html'), trimCss(baseCss))),
-  'robots.txt': await read('src/robots.txt')
+  'robots.txt': await read('src/robots.txt'),
+  'share-card.jpg': await readFile(new URL('assets/share-card.jpg', root))
 };
 await rm(new URL('dist/', root), { recursive: true, force: true });
 await mkdir(new URL('dist/', root), { recursive: true });
