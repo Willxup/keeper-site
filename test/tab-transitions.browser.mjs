@@ -43,8 +43,18 @@ for(const engine of ['chromium','webkit']){
   assert.equal(await page.locator('#detail-quota').evaluate(el=>getComputedStyle(el).scale),'none','quota ROI showcase renders at crisp native 1:1 scale');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const animationCount=await page.evaluate(()=>{document.querySelector('#tab-overview').click();return {panel:document.querySelector('#screen').getAnimations().length,indicator:document.querySelector('.tab-indicator').getAnimations().length}});
+  const animationCount=await page.evaluate(()=>{
+   document.querySelector('#tab-overview').click();
+   const indAnims=document.querySelector('.tab-indicator').getAnimations();
+   const kf=indAnims[0]?.effect?.getKeyframes?.()||[];
+   return {
+    panel:document.querySelector('#screen').getAnimations().length,
+    indicator:indAnims.length,
+    composited:kf.length>=2&&kf.every(f=>typeof f.transform==='string'&&f.transform.includes('scaleX')&&!('width' in f)&&!('height' in f))
+   };
+  });
   assert.equal(animationCount.panel,1);assert.equal(animationCount.indicator,1);
+  assert.equal(animationCount.composited,true,`${engine}: tab indicator uses composited transform WAAPI without width/height keyframes`);
   await page.evaluate(()=>{for(const view of ['realtime','analysis','credentials']) document.querySelector('#tab-'+view).click()});
   await page.waitForFunction(()=>!document.querySelector('#screen').getAnimations().length&&!document.querySelector('.tab-indicator').getAnimations().length);
   assert.equal(await page.locator('#screen').getAttribute('data-view'),'credentials','rapid switches finish on latest tab');

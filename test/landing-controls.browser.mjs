@@ -94,11 +94,25 @@ for(const engine of ['chromium','webkit']){
   await page.locator('#theme-toggle').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#151412','dark theme updates theme-color meta');
   assert.equal(await page.evaluate(()=>localStorage.getItem('keeper-site-theme')),'dark');
+  await page.addInitScript(()=>{
+   window.__themeBeforeBody=null;
+   const mo=new MutationObserver(()=>{
+    if(document.body&&window.__themeBeforeBody===null){
+     window.__themeBeforeBody={theme:document.documentElement.dataset.theme||null,meta:document.querySelector('meta[name="theme-color"]')?.content||null};
+     mo.disconnect();
+    }
+   });
+   mo.observe(document,{childList:true,subtree:true});
+  });
   await page.reload();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','dark theme persists across reload');
+  const earlyTheme=await page.evaluate(()=>window.__themeBeforeBody);
+  assert.deepEqual(earlyTheme,{theme:'dark',meta:'#151412'},`${engine}/${width}: saved dark theme applies in head before body paint (no FOUC)`);
   await page.locator('#theme-toggle').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),null);
+  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#faf9f6','light theme restores theme-color meta');
   await page.locator('#language').click();await page.locator('.hero-logo').click();
   assert.equal(await page.locator('#language-menu').isVisible(),false);
   await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');

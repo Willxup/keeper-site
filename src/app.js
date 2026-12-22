@@ -10,6 +10,7 @@ const languageTrigger = document.querySelector('#language');
 const languageMenu = document.querySelector('#language-menu');
 const languageOptions = [...languageMenu.querySelectorAll('[data-language]')];
 const themeToggle = document.querySelector('#theme-toggle');
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 const demoWrap = document.querySelector('.demo-cta-wrap');
 const demoTrigger = document.querySelector('#demo-trigger');
 const demoPopover = document.querySelector('#demo-popover');
@@ -22,6 +23,13 @@ let demoHoverTimer;
 let demoCopyTimer;
 let theme = 'light';
 const stage = document.querySelector('#screen');
+const viewTitle = document.querySelector('#view-title');
+const composition = document.querySelector('.composition');
+const previewMain = document.querySelector('#preview-main');
+const previewAccent = document.querySelector('#preview-accent');
+const previewThird = document.querySelector('#preview-third');
+const detailDiagnostics = document.querySelector('#detail-diagnostics');
+const detailQuota = document.querySelector('#detail-quota');
 const tabTrack = document.querySelector('.view-tabs');
 const tabIndicator = document.createElement('span');
 tabIndicator.className = 'tab-indicator';
@@ -29,10 +37,13 @@ tabIndicator.setAttribute('aria-hidden','true');
 tabTrack.append(tabIndicator);
 const reducedTransitions = matchMedia('(prefers-reduced-motion: reduce)');
 const reducePreviewMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stageHeightCache = new Map();
+let detailsLanguage = 'en';
 let stageMeasureKey = '';
 let stageAnimation;
 let indicatorAnimation;
 let layoutFrame;
+let layoutTimer = 0;
 let hideChartTooltip;
 
 function updateThemeButton() {
@@ -44,8 +55,12 @@ function updateThemeButton() {
 }
 function setTheme(value, persist = false) {
   theme = value === 'dark' ? 'dark' : 'light';
-  if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
-  else delete document.documentElement.dataset.theme;
+  if (theme === 'dark') {
+    if (document.documentElement.dataset.theme !== 'dark') document.documentElement.dataset.theme = 'dark';
+  } else if ('theme' in document.documentElement.dataset) {
+    delete document.documentElement.dataset.theme;
+  }
+  if (themeColorMeta) themeColorMeta.content = theme === 'dark' ? '#151412' : '#faf9f6';
   updateThemeButton();
   if (persist) {
     try { localStorage.setItem('keeper-site-theme', theme); } catch { /* 受限上下文忽略持久化。 */ }
@@ -67,93 +82,132 @@ function detectLanguage(languages) {
 function renderDemo() {
   hideChartTooltip?.();
   const cards = renderPreview(currentView,period,language,selection);
-  document.querySelector('#preview-main').innerHTML = cards.main;
-  document.querySelector('#preview-accent').innerHTML = cards.accent;
-  document.querySelector('#preview-accent').hidden = !cards.accent;
-  document.querySelector('#preview-third').innerHTML = cards.third || '';
-  document.querySelector('#preview-third').hidden = !cards.third;
-  document.querySelector('#detail-diagnostics').innerHTML = renderDetail('diagnostics',period,language);
-  document.querySelector('#detail-quota').innerHTML = renderDetail('quota-roi',period,language);
+  previewMain.innerHTML = cards.main;
+  previewAccent.innerHTML = cards.accent;
+  previewAccent.hidden = !cards.accent;
+  previewThird.innerHTML = cards.third || '';
+  previewThird.hidden = !cards.third;
+}
+function renderDetails() {
+  hideChartTooltip?.();
+  detailDiagnostics.innerHTML = renderDetail('diagnostics',period,language);
+  detailQuota.innerHTML = renderDetail('quota-roi',period,language);
+  detailsLanguage = language;
 }
 function updateViewText() {
   const text = copy[language];
-  document.querySelector('#view-title').textContent = text['view-' + currentView];
-  document.querySelector('.composition').setAttribute('aria-label',text[currentView] + ' · ' + text.demoLabel);
+  viewTitle.textContent = text['view-' + currentView];
+  composition.setAttribute('aria-label',text[currentView] + ' · ' + text.demoLabel);
 }
-function setLanguage(value) {
+function setLanguage(value, initial = false) {
+  const prevLanguage = language;
   language = Object.hasOwn(copy,value) ? value : 'en';
   const text = copy[language];
-  document.documentElement.lang = language;
-  document.querySelector('#language-label').textContent = {en:'EN','zh-cn':'简中','zh-tw':'繁中'}[language];
-  languageTrigger.setAttribute('aria-label',text.languageName + ': ' + {en:'English','zh-cn':'简体中文','zh-tw':'繁體中文'}[language]);
-  languageMenu.setAttribute('aria-label',text.languageName);
-  languageOptions.forEach(option => option.setAttribute('aria-checked',String(option.dataset.language === language)));
-  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = text[el.dataset.t]; });
+  const matchesPrerender = initial && language === 'en';
+  if (!matchesPrerender) {
+    document.documentElement.lang = language;
+    document.querySelector('#language-label').textContent = {en:'EN','zh-cn':'简中','zh-tw':'繁中'}[language];
+    languageTrigger.setAttribute('aria-label',text.languageName + ': ' + {en:'English','zh-cn':'简体中文','zh-tw':'繁體中文'}[language]);
+    languageMenu.setAttribute('aria-label',text.languageName);
+    languageOptions.forEach(option => option.setAttribute('aria-checked',String(option.dataset.language === language)));
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = text[el.dataset.t]; });
+    document.querySelector('meta[name="description"]').content = text.intro;
+    demoPopover?.setAttribute('aria-label',text.liveDemo);
+    syncDemoCopyLabel();
+    document.querySelector('#footer-author')?.setAttribute('aria-label',text.footerAuthorAria);
+    document.querySelectorAll('.guide-link').forEach(link => {
+      const english = language === 'en';
+      const documentUrl = 'https://github.com/Willxup/cpa-usage-keeper' + (english ? '' : '/blob/main/README.zh.md');
+      const anchor = english ? (link.dataset.guideEn || 'quick-start') : (link.dataset.guideZh || '快速开始');
+      link.href = documentUrl + '#' + anchor;
+    });
+  }
   document.title = 'CPA Usage Keeper — ' + text.tagline;
-  document.querySelector('meta[name="description"]').content = text.intro;
-  document.querySelector('.view-tabs').setAttribute('aria-label',text.navProduct);
+  tabTrack.setAttribute('aria-label',text.navProduct);
   document.querySelector('#product').setAttribute('aria-label',text.navProduct);
   document.querySelector('.hero-scroll').setAttribute('aria-label',text.navProduct);
-  demoPopover?.setAttribute('aria-label',text.liveDemo);
-  syncDemoCopyLabel();
-  document.querySelector('#footer-author')?.setAttribute('aria-label',text.footerAuthorAria);
   updateThemeButton();
-  document.querySelectorAll('.guide-link').forEach(link => {
-    const english = language === 'en';
-    const documentUrl = 'https://github.com/Willxup/cpa-usage-keeper' + (english ? '' : '/blob/main/README.zh.md');
-    const anchor = english ? (link.dataset.guideEn || 'quick-start') : (link.dataset.guideZh || '快速开始');
-    link.href = documentUrl + '#' + anchor;
-  });
   updateViewText();
-  renderDemo();
-  stabilizeStage(true);
+  if (!matchesPrerender && (initial || language !== prevLanguage)) renderDemo();
+  if (detailsLanguage !== language) renderDetails();
+  stabilizeStage();
   syncTabIndicator(false);
 }
-// 以当前宽度和语言下六个场景的自然高度取最大值，不用固定大空白兜底。
+// 以当前宽度和语言下七个场景的自然高度取最大值，并按宽度缓存结果避免重复测量。
 function stabilizeStage(force = false) {
-  const key = `${language}:${stage.clientWidth}:${innerWidth}`;
+  const width = stage.clientWidth;
+  const key = `${language}:${width}`;
   if (!force && key === stageMeasureKey) return;
-  const probe = stage.cloneNode(true);
+  if (!force && stageHeightCache.has(key)) {
+    stage.style.minHeight = stageHeightCache.get(key)+'px';
+    stageMeasureKey = key;
+    return;
+  }
+  const probe = stage.cloneNode(false);
   probe.removeAttribute('id');
   probe.removeAttribute('aria-labelledby');
-  probe.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
   probe.setAttribute('aria-hidden','true');
   probe.inert = true;
-  Object.assign(probe.style,{position:'absolute',left:'-10000px',top:'0',width:stage.clientWidth+'px',minHeight:'0',visibility:'hidden',pointerEvents:'none',transform:'none'});
+  probe.innerHTML = '<div class="showcase-note"><h2></h2></div><div class="composition"><div class="demo-card main-card" data-tone="blue"></div><div class="demo-card accent-card" data-tone="purple"></div><div class="demo-card third-card" hidden></div></div>';
+  Object.assign(probe.style,{position:'absolute',left:'-10000px',top:'0',width:width+'px',minHeight:'0',visibility:'hidden',pointerEvents:'none',transform:'none'});
   stage.parentElement.append(probe);
+  const probeTitle = probe.querySelector('.showcase-note h2');
+  const probeMain = probe.querySelector('.main-card');
+  const probeAccent = probe.querySelector('.accent-card');
+  const probeThird = probe.querySelector('.third-card');
   let height = 0;
   try {
     const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'usage', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage', scope: 'probe'};
     for (const view of views) {
       const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
-      probe.querySelector('.showcase-note h2').textContent = copy[language]['view-'+view];
-      probe.querySelector('.main-card').innerHTML = cards.main;
-      const accent = probe.querySelector('.accent-card');
-      accent.innerHTML = cards.accent;
-      accent.hidden = !cards.accent;
-      const third = probe.querySelector('.third-card');
-      third.innerHTML = cards.third || '';
-      third.hidden = !cards.third;
+      probeTitle.textContent = copy[language]['view-'+view];
+      probeMain.innerHTML = cards.main;
+      probeAccent.innerHTML = cards.accent;
+      probeAccent.hidden = !cards.accent;
+      probeThird.innerHTML = cards.third || '';
+      probeThird.hidden = !cards.third;
       height = Math.max(height,probe.getBoundingClientRect().height);
     }
   } finally { probe.remove(); }
-  stage.style.minHeight = Math.ceil(height)+'px';
+  const minHeight = Math.ceil(height);
+  if (width > 0 && minHeight > 0) stageHeightCache.set(key,minHeight);
+  stage.style.minHeight = minHeight+'px';
   stageMeasureKey = key;
 }
 function syncTabIndicator(animate = false) {
   const active = tabs.find(tab => tab.dataset.view === currentView);
-  const before = getComputedStyle(tabIndicator);
-  const from = {transform:before.transform,width:before.width,height:before.height};
+  if (!active) return;
+  const shouldAnimate = animate && !reducePreviewMotion() && Boolean(tabIndicator.animate);
+  const prevRect = shouldAnimate ? tabIndicator.getBoundingClientRect() : null;
+  const activeRect = shouldAnimate ? active.getBoundingClientRect() : null;
   indicatorAnimation?.cancel();
-  const to = {transform:`translate(${active.offsetLeft}px,${active.offsetTop}px)`,width:active.offsetWidth+'px',height:active.offsetHeight+'px'};
-  Object.assign(tabIndicator.style,to);
+  const toLeft = active.offsetLeft;
+  const toTop = active.offsetTop;
+  const toWidth = active.offsetWidth;
+  const toHeight = active.offsetHeight;
+  tabIndicator.style.transformOrigin = 'left center';
+  tabIndicator.style.width = toWidth+'px';
+  tabIndicator.style.height = toHeight+'px';
+  tabIndicator.style.transform = `translate3d(${toLeft}px,${toTop}px,0)`;
   tabTrack.dataset.animated = '';
-  if (animate && !reducePreviewMotion() && tabIndicator.animate) indicatorAnimation = tabIndicator.animate([from,to],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});
+  if (shouldAnimate && prevRect.width > 0 && activeRect.width > 0) {
+    const dx = prevRect.left - activeRect.left;
+    const dy = prevRect.top - activeRect.top;
+    const sx = prevRect.width / activeRect.width;
+    indicatorAnimation = tabIndicator.animate([
+      {transform:`translate3d(${(toLeft + dx).toFixed(2)}px,${(toTop + dy).toFixed(2)}px,0) scaleX(${sx.toFixed(4)})`},
+      {transform:`translate3d(${toLeft}px,${toTop}px,0) scaleX(1)`}
+    ],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});
+  }
 }
 function schedulePreviewLayout() {
-  cancelAnimationFrame(layoutFrame);
-  layoutFrame = requestAnimationFrame(() => { stabilizeStage(); syncTabIndicator(false); });
+  clearTimeout(layoutTimer);
+  layoutTimer = setTimeout(() => {
+    layoutTimer = 0;
+    cancelAnimationFrame(layoutFrame);
+    layoutFrame = requestAnimationFrame(() => { stabilizeStage(); syncTabIndicator(false); alignHeroArtwork(); });
+  }, 150);
 }
 window.addEventListener('resize',schedulePreviewLayout);
 if ('ResizeObserver' in window) {
@@ -164,8 +218,10 @@ if ('ResizeObserver' in window) {
     schedulePreviewLayout();
   }).observe(stage);
 }
-document.fonts?.ready.then(() => { stabilizeStage(true); syncTabIndicator(false); });
-document.fonts?.addEventListener('loadingdone',() => { stageMeasureKey = ''; schedulePreviewLayout(); });
+if (document.fonts && document.fonts.status !== 'loaded') {
+  document.fonts.ready.then(() => { stageHeightCache.clear(); stabilizeStage(true); syncTabIndicator(false); alignHeroArtwork(); });
+}
+document.fonts?.addEventListener('loadingdone',() => { stageHeightCache.clear(); stageMeasureKey = ''; schedulePreviewLayout(); });
 reducedTransitions.addEventListener('change',() => {
   if (reducePreviewMotion()) { stageAnimation?.cancel(); indicatorAnimation?.cancel(); }
 });
@@ -244,7 +300,7 @@ try { savedTheme = localStorage.getItem('keeper-site-theme'); } catch { /* 私�
 const rawTheme = new URLSearchParams(location.search).get('theme')?.trim().toLowerCase();
 setTheme(rawTheme === 'dark' || rawTheme === 'light' ? rawTheme : (savedTheme === 'dark' ? 'dark' : 'light'));
 themeToggle?.addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark', true));
-setLanguage(explicit || (Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en'])));
+setLanguage(explicit || (Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en'])), true);
 function closeLanguageMenu(restoreFocus = false) {
   languageMenu.hidden = true;
   languageTrigger.setAttribute('aria-expanded','false');
@@ -388,9 +444,7 @@ function alignHeroArtwork() {
   if (bounds.width > 0 && viewport.width > 0) viewport.x = bounds.x + bounds.width / 2 - viewport.width / 2;
 }
 alignHeroArtwork();
-document.fonts?.ready.then(alignHeroArtwork);
 document.fonts?.addEventListener('loadingdone',alignHeroArtwork);
-window.addEventListener('resize',alignHeroArtwork);
 // 内容默认可见，只在首次进入视口时播放入场；无 JS 或减少动态效果时无需等待。
 function initPageMotion() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -429,13 +483,18 @@ function initChartTooltips() {
   tip.hidden = true;
   document.body.append(tip);
   let activeTarget = null;
+  let tipW = 0;
+  let tipH = 0;
   hideChartTooltip = () => {
+    if (tip.hidden && activeTarget === null) return;
     activeTarget = null;
     tip.hidden = true;
   };
   const extractTip = node => {
-    for (let el = node; el && el !== document.body && el !== document; el = el.parentElement || el.parentNode) {
-      if (!el.closest?.('.demo-card,.live-detail')) return null;
+    const start = node?.nodeType === 1 ? node : node?.parentElement;
+    const container = start?.closest?.('.demo-card,.live-detail');
+    if (!container) return null;
+    for (let el = start; el && el !== container && el !== document.body && el !== document; el = el.parentElement || el.parentNode) {
       if (el.dataset?.tip) return {el, text: el.dataset.tip};
       if (el.getAttribute?.('title')) {
         const text = el.getAttribute('title');
@@ -456,17 +515,21 @@ function initChartTooltips() {
   };
   const placeTip = (x, y) => {
     const pad = 10;
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    const left = Math.max(pad, Math.min(innerWidth - w - pad, x - w / 2));
-    const top = y - h - 14 >= pad ? y - h - 14 : Math.min(innerHeight - h - pad, y + 18);
+    const left = Math.max(pad, Math.min(innerWidth - tipW - pad, x - tipW / 2));
+    const top = y - tipH - 14 >= pad ? y - tipH - 14 : Math.min(innerHeight - tipH - pad, y + 18);
     tip.style.transform = `translate3d(${Math.round(left)}px,${Math.round(top)}px,0)`;
   };
   const showTip = (match, x, y) => {
-    if (activeTarget !== match.el) {
+    if (activeTarget !== match.el || tip.hidden) {
+      const changed = activeTarget !== match.el;
       activeTarget = match.el;
-      const parts = match.text.split(' · ');
-      tip.innerHTML = parts.map((part, idx) => idx === 0 ? `<strong>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</strong>` : `<span>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>`).join('<i aria-hidden="true">·</i>');
+      if (changed) {
+        const parts = match.text.split(' · ');
+        tip.innerHTML = parts.map((part, idx) => idx === 0 ? `<strong>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</strong>` : `<span>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>`).join('<i aria-hidden="true">·</i>');
+      }
       tip.hidden = false;
+      tipW = tip.offsetWidth;
+      tipH = tip.offsetHeight;
     }
     placeTip(x, y);
   };
