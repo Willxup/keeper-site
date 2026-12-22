@@ -270,6 +270,32 @@ for (const engine of ['chromium', 'webkit']) {
       assert.equal(subClear, true, `${engine}/${checkWidth}: credential layout maintains expected stacking/overlap and unobstructed quotas`);
     }
     await page.setViewportSize({width: 1440, height: 900});
+    // Small colored text stays readable (WCAG AA) in both themes.
+    for (const mode of ['light', 'dark']) {
+      await page.evaluate(value => setTheme(value), mode);
+      for (const [view, selector] of [['ranking', '.rank-avatar'], ['request-events', '.inspector-grid .mini-metric>strong']]) {
+        await page.evaluate(value => selectView(value), view);
+        const worst = await page.locator(selector).evaluateAll(nodes => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const context = canvas.getContext('2d', {willReadFrequently: true});
+          const luminance = (...layers) => {
+            for (const layer of layers) { context.fillStyle = layer; context.fillRect(0, 0, 1, 1); }
+            const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map(value => (value /= 255) <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+            return .2126 * r + .7152 * g + .0722 * b;
+          };
+          const solid = getComputedStyle(document.documentElement).getPropertyValue('--panel-solid');
+          return Math.min(...nodes.map(node => {
+            const own = getComputedStyle(node);
+            const behind = [solid, getComputedStyle(node.parentElement).backgroundColor, own.backgroundColor];
+            const [text, back] = [luminance(...behind, own.color), luminance(...behind)];
+            return (Math.max(text, back) + .05) / (Math.min(text, back) + .05);
+          }));
+        });
+        assert.ok(worst >= 4.5, `${engine}/${mode}: ${selector} contrast ${worst.toFixed(2)} meets 4.5:1`);
+      }
+    }
+    await page.evaluate(() => { setTheme('light'); selectView('credentials'); });
 
     // 4b. Plan badges display Max (no Max 5x), animate when motion is enabled, and pause under reduced motion.
     assert.doesNotMatch(await page.locator('body').innerText(), /Max 5x/);

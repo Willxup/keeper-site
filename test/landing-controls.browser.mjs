@@ -90,6 +90,16 @@ for(const engine of ['chromium','webkit']){
   assert.equal(await page.evaluate(()=>{const row=document.querySelector('.demo-popover-cred').getBoundingClientRect(),code=document.querySelector('.demo-popover-code').getBoundingClientRect(),button=document.querySelector('#demo-copy').getBoundingClientRect();return button.right<=row.right+.5&&button.left>=code.right-.5}),true,`${engine}/${width}: failure label fits`);
   await page.evaluate(()=>{delete navigator.clipboard;document.execCommand=window.__exec});
   await page.keyboard.press('Escape');
+  // Tabbing past the pinned popover closes it without stealing focus back.
+  await page.locator('#demo-popover').evaluate(()=>closeDemoPopover());
+  await page.locator('#demo-trigger').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#demo-popover').isVisible(),true,`${engine}/${width}: Enter pins the demo popover`);
+  await page.locator('#demo-popover .demo-popover-open').focus();
+  assert.equal(await page.locator('#demo-popover').isVisible(),true,`${engine}/${width}: focus inside keeps the popover open`);
+  await page.locator('#tab-overview').focus();
+  assert.equal(await page.locator('#demo-popover').isVisible(),false,`${engine}/${width}: moving focus elsewhere closes the pinned popover`);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'tab-overview');
   // Outside click closes pinned popover, and dark mode keeps popover inside viewport with zero overflow.
   await page.locator('#theme-toggle').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');

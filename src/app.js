@@ -419,7 +419,9 @@ if (demoWrap && demoTrigger && demoPopover) {
     else openDemoPopover(true);
   });
   demoWrap.addEventListener('focusout',event => {
-    if (!demoWrap.contains(event.relatedTarget) && !demoPopoverPinned) closeDemoPopover();
+    if (demoWrap.contains(event.relatedTarget)) return;
+    // 焦点移到页面其他控件时一律关闭；切换窗口等没有新焦点的情况保留已固定的浮层。
+    if (event.relatedTarget || !demoPopoverPinned) closeDemoPopover();
   });
   demoCopyButton?.addEventListener('click',async () => {
     const copied = await copyText(demoCopyButton.dataset.copyValue || 'keeper-demo', demoPopover);
