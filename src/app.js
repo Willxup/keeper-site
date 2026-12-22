@@ -21,6 +21,7 @@ let stageMeasureKey = '';
 let stageAnimation;
 let indicatorAnimation;
 let layoutFrame;
+let hideChartTooltip;
 
 // 显式 URL、已选语言、浏览器偏好依次生效；书写体系优先于地区。
 function detectLanguage(languages) {
@@ -36,6 +37,7 @@ function detectLanguage(languages) {
   return 'en';
 }
 function renderDemo() {
+  hideChartTooltip?.();
   const cards = renderPreview(currentView,period,language,selection);
   document.querySelector('#preview-main').innerHTML = cards.main;
   document.querySelector('#preview-accent').innerHTML = cards.accent;
@@ -274,6 +276,65 @@ function initPageMotion() {
     animations.clear();
   });
 }
+function initChartTooltips() {
+  const tip = document.createElement('div');
+  tip.className = 'chart-tooltip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  document.body.append(tip);
+  let activeTarget = null;
+  hideChartTooltip = () => {
+    activeTarget = null;
+    tip.hidden = true;
+  };
+  const extractTip = node => {
+    for (let el = node; el && el !== document.body && el !== document; el = el.parentElement || el.parentNode) {
+      if (!el.closest?.('.demo-card,.live-detail')) return null;
+      if (el.dataset?.tip) return {el, text: el.dataset.tip};
+      if (el.getAttribute?.('title')) {
+        const text = el.getAttribute('title');
+        el.dataset.tip = text;
+        el.removeAttribute('title');
+        return {el, text};
+      }
+      const svgTitle = el.querySelector?.(':scope > title');
+      if (svgTitle) {
+        const text = svgTitle.textContent;
+        el.dataset.tip = text;
+        if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', text);
+        svgTitle.remove();
+        return {el, text};
+      }
+    }
+    return null;
+  };
+  const placeTip = (x, y) => {
+    const pad = 10;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.max(pad, Math.min(innerWidth - w - pad, x - w / 2));
+    const top = y - h - 14 >= pad ? y - h - 14 : Math.min(innerHeight - h - pad, y + 18);
+    tip.style.transform = `translate3d(${Math.round(left)}px,${Math.round(top)}px,0)`;
+  };
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    const match = extractTip(event.target);
+    if (!match) { if (activeTarget) hideChartTooltip(); return; }
+    if (activeTarget !== match.el) {
+      activeTarget = match.el;
+      const parts = match.text.split(' · ');
+      tip.innerHTML = parts.map((part, idx) => idx === 0 ? `<strong>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</strong>` : `<span>${part.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>`).join('<i aria-hidden="true">·</i>');
+      tip.hidden = false;
+    }
+    placeTip(event.clientX, event.clientY);
+  }, {passive: true});
+  window.addEventListener('scroll', hideChartTooltip, {passive: true});
+  window.addEventListener('blur', hideChartTooltip);
+  document.documentElement.addEventListener('pointerleave', hideChartTooltip);
+  document.addEventListener('pointerout', event => { if (!event.relatedTarget) hideChartTooltip(); });
+  document.addEventListener('pointerdown', event => { if (event.pointerType === 'touch') hideChartTooltip(); }, {passive: true});
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') hideChartTooltip(); });
+}
+initChartTooltips();
 initPageMotion();
 /* LOGIN_BACKDROP */
 const lightfield = document.querySelector('.backdrop');

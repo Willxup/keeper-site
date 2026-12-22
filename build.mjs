@@ -15,9 +15,11 @@ for (const [language, text] of Object.entries(copy)) {
 const logo = await read('assets/keeper-logo-light.svg');
 const favicon = await read('assets/keeper-icon.svg');
 const backdrop = (await read('src/backdrop.js')).replace('export function mountLoginBackdrop', 'function mountLoginBackdrop');
+const icons = (await read('src/icons.mjs')).replaceAll('export function ', 'function ');
 let renderer = await read('src/preview.mjs');
 renderer = renderer.replace(/^import demo .*;$/m, () => `const demo = ${JSON.stringify(demo)};`)
   .replace(/^import previewCopy .*;$/m, () => `const previewCopy = ${JSON.stringify(previewCopy)};`)
+  .replace(/^import \{.*\} from '\.\/icons\.mjs';$/m, () => icons)
   .replaceAll('export function ', 'function ');
 let app = await read('src/app.js');
 app = app.replace('/* COPY */', () => JSON.stringify(copy)).replace('/* PREVIEW_RENDERER */', () => renderer).replace('/* LOGIN_BACKDROP */', () => backdrop);
@@ -33,7 +35,9 @@ html = html.replace('<!-- PREVIEW_MAIN -->', () => initial.main)
   .replace('<!-- PREVIEW_ACCENT -->', () => initial.accent)
   .replace('<!-- DETAIL_DIAGNOSTICS -->', () => renderDetail('realtime'))
   .replace('<!-- DETAIL_QUOTA -->', () => renderDetail('quota-history'));
-for (const [id, value] of Object.entries({ 'view-title': copy.en['view-overview'] })) html = html.replace(new RegExp(`(id="${id}">)(</)`), '$1' + value + '$2');
+const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
+html = html.replace(/(data-t="([^"]+)"[^>]*>)([^<]*)(<\/)/g, (full, open, key, _old, close) => Object.hasOwn(copy.en, key) ? `${open}${escapeHtml(copy.en[key])}${close}` : full);
+for (const [id, value] of Object.entries({ 'view-title': copy.en['view-overview'] })) html = html.replace(new RegExp(`(id="${id}">)(</)`), `$1${escapeHtml(value)}$2`);
 const licenseNotice = await read('LICENSE');
 html = html.replace('<!doctype html>', () => `<!doctype html>\n<!--\n${licenseNotice}\n-->`);
 await mkdir(new URL('dist/', root), { recursive: true });

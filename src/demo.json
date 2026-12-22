@@ -1,13 +1,13 @@
 {
   "models": [
-    {"name":"GPT 6 Astra","color":"blue","speedDecimals":1},
-    {"name":"Claude Opus 5.5","color":"purple","speedDecimals":2},
-    {"name":"Gemini 4 Carbon","color":"teal","speedDecimals":2}
+    {"name":"GPT 6 Astra","provider":"openai","color":"blue","speedDecimals":1},
+    {"name":"Claude Opus 5.5","provider":"claude","color":"purple","speedDecimals":2},
+    {"name":"Gemini 4 Carbon","provider":"gemini","color":"teal","speedDecimals":2}
   ],
   "credentials":[
-    {"name":"Codex","alias":"Studio","remaining":41,"weekly":68,"color":"blue"},
-    {"name":"Claude","alias":"Studio","remaining":72,"weekly":84,"color":"purple"},
-    {"name":"Antigravity","alias":"Workspace","groups":[{"label":"groupGemini","remaining":86},{"label":"groupClaudeGPT","remaining":74}],"color":"teal"}
+    {"name":"Codex","provider":"codex","plan":"Pro 20x","planTone":"gold","priority":"P1","health":99.8,"quietSlot":6,"remaining":41,"reset5h":"2h 14m","weekly":68,"resetWeek":"4d 18h","cache":94.8,"color":"blue"},
+    {"name":"Claude","provider":"claude","plan":"Max 5x","planTone":"purple","priority":"P1","health":99.9,"quietSlot":13,"remaining":72,"reset5h":"3h 42m","weekly":84,"resetWeek":"5d 06h","color":"purple"},
+    {"name":"Antigravity","provider":"antigravity","plan":"Pro","planTone":"blue","priority":"P2","health":99.5,"quietSlot":9,"groups":[{"label":"groupGemini","remaining":86,"reset":"4h 25m"},{"label":"groupClaudeGPT","remaining":74,"reset":"4h 25m"}],"color":"teal"}
   ],
   "day": {
     "requests":[840,720,540,1060,1820,2240,1980,2760,2480,3120,3860,3386],
@@ -17,17 +17,20 @@
     "cacheTrend":[90.2,92.6,91.8,93.4,94.1,92.8,93.5,95.1,94.2,93.8,95.6,94.8],
     "successRate":99.74,
     "p95TTFT":2.4,
+    "p95Latency":7.8,
+    "scatterSamples":48,
     "speeds":[23.9,51.63,50.96],
-    "scatter":[[0.2,1.2],[0.35,2.1],[0.5,1.8],[0.6,3.4],[0.7,2.8],[0.9,4.6],[1.0,3.2],[1.1,5.1],[1.25,4.2],[1.4,6.4],[1.6,5.8],[1.8,7.2],[1.9,5.9],[2.0,8.8],[2.3,9.2],[2.4,7.6]],
+    "speedEarlier":[20.8,47.9,52.4],
+    "scatter":[[0.18,0.8],[0.22,1.9],[0.28,1.1],[0.34,3.2],[0.39,1.6],[0.46,4.8],[0.52,2.3],[0.59,1.5],[0.65,5.9],[0.72,3.1],[0.81,2.4],[0.88,6.7],[0.96,4.2],[1.06,2.9],[1.15,7.3],[1.24,4.9],[1.36,3.6],[1.48,6.4],[1.62,5.1],[1.74,7.6],[1.88,4.4],[2.02,6.9],[2.18,5.8],[2.32,7.8],[2.4,6.3],[2.68,9.4],[3.08,10.2]],
     "quota":[100,97,92,87,81,76,70,64,58,52,46,41],
     "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,81,80,79,78,77,76,75,74,73,72,71,70,69,68,67,66,65,64,63,62,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41],
     "quotaTokens":[0.22,0.18,0.54,0.62,0.33,0.76,0.47,0.52,0.91,0.64,0.88,0.94],
     "quotaCost":8.92,
     "events":[
-      {"time":"14:32:08","model":0,"tokens":2480,"latency":1.24,"ttft":0.32,"ok":true},
-      {"time":"14:31:56","model":1,"tokens":1836,"latency":0.86,"ttft":0.24,"ok":true},
-      {"time":"14:31:42","model":2,"tokens":4102,"latency":1.62,"ttft":0.41,"ok":true},
-      {"time":"14:31:30","model":0,"tokens":0,"latency":2.4,"ttft":0,"ok":false}
+      {"time":"14:32:08","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":2480,"input":1920,"cached":1810,"output":560,"speed":60.9,"cost":0.0042,"code":200,"latency":1.24,"ttft":0.32,"ok":true},
+      {"time":"14:31:56","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":1836,"input":1420,"cached":1340,"output":416,"speed":67.1,"cost":0.0068,"code":200,"latency":0.86,"ttft":0.24,"ok":true},
+      {"time":"14:31:42","model":2,"endpoint":"/v1/chat/completions","protocol":"SSE","tokens":4102,"input":3290,"cached":3120,"output":812,"speed":67.1,"cost":0.0031,"code":200,"latency":1.62,"ttft":0.41,"ok":true},
+      {"time":"14:31:30","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":0,"input":0,"cached":0,"output":0,"speed":0,"cost":0,"code":502,"latency":2.4,"ttft":0,"ok":false}
     ]
   },
   "week": {
@@ -38,17 +41,20 @@
     "cacheTrend":[88.2,89.6,91.3,90.8,92.2,93.4,92.6],
     "successRate":99.62,
     "p95TTFT":3.1,
+    "p95Latency":9.6,
+    "scatterSamples":312,
     "speeds":[23.9,51.63,50.96],
-    "scatter":[[0.3,1.4],[0.5,2.6],[0.7,3.4],[0.9,2.8],[1.0,4.2],[1.2,5.6],[1.4,4.1],[1.7,6.3],[1.9,7.2],[2.1,5.4],[2.3,8.7],[2.5,9.8],[2.7,7.9],[2.9,10.4],[3.0,11.2],[3.1,8.4]],
+    "speedEarlier":[21.6,49.1,49.8],
+    "scatter":[[0.24,1.2],[0.36,1.9],[0.48,2.5],[0.62,3.1],[0.75,2.7],[0.88,3.9],[1.02,4.4],[1.18,3.8],[1.34,5.2],[1.48,4.9],[1.64,6.1],[1.82,5.7],[1.96,6.9],[2.12,6.4],[2.28,7.6],[2.44,8.2],[2.62,7.5],[2.78,8.8],[2.94,9.3],[3.1,8.9],[3.38,10.4],[3.62,11.1]],
     "quota":[100,93,86,75,65,53,41],
     "quotaObservations":[100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,81,80,79,78,77,76,75,74,73,72,71,70,69,68,67,66,65,64,63,62,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41],
     "quotaTokens":[2.3,3.2,4.1,5.2,4.6,6.4,7.8],
     "quotaCost":42.86,
     "events":[
-      {"time":"11/15 16:42","model":1,"tokens":8490,"latency":2.12,"ttft":0.54,"ok":true},
-      {"time":"11/14 09:18","model":0,"tokens":6320,"latency":1.56,"ttft":0.42,"ok":true},
-      {"time":"11/13 21:06","model":2,"tokens":12740,"latency":2.86,"ttft":0.68,"ok":true},
-      {"time":"11/12 11:02","model":0,"tokens":0,"latency":3.1,"ttft":0,"ok":false}
+      {"time":"11/15 16:42","model":1,"endpoint":"/v1/messages","protocol":"SSE","tokens":8490,"input":7120,"cached":6840,"output":1370,"speed":52.4,"cost":0.0246,"code":200,"latency":2.12,"ttft":0.54,"ok":true},
+      {"time":"11/14 09:18","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":6320,"input":5410,"cached":5120,"output":910,"speed":48.2,"cost":0.0118,"code":200,"latency":1.56,"ttft":0.42,"ok":true},
+      {"time":"11/13 21:06","model":2,"endpoint":"/v1/chat/completions","protocol":"SSE","tokens":12740,"input":10900,"cached":10240,"output":1840,"speed":54.8,"cost":0.0094,"code":200,"latency":2.86,"ttft":0.68,"ok":true},
+      {"time":"11/12 11:02","model":0,"endpoint":"/v1/responses","protocol":"WS","tokens":0,"input":0,"cached":0,"output":0,"speed":0,"cost":0,"code":502,"latency":3.1,"ttft":0,"ok":false}
     ]
   }
 }

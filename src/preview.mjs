@@ -1,5 +1,6 @@
 import demo from './demo.json' with { type: 'json' };
 import previewCopy from './preview-copy.json' with { type: 'json' };
+import { providerBrandIcon, uiIcon } from './icons.mjs';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sum = values => values.reduce((total, value) => total + value, 0);
@@ -8,7 +9,13 @@ const color = name => `var(--demo-${name})`;
 const svg = (body, label, viewBox = '0 0 400 140') => `<svg viewBox="${viewBox}" role="img" aria-label="${escape(label)}">${body}</svg>`;
 const grid = () => [20, 60, 100].map(y => `<path d="M10 ${y}H390" class="plot-grid"/>`).join('');
 const axis = (t, period) => `<div class="plot-axis"><span>${t[period === 'day' ? 'axisDayStart' : 'axisWeekStart']}</span><span>${t[period === 'day' ? 'axisDayEnd' : 'axisWeekEnd']}</span></div>`;
-const header = title => `<div class="demo-card-heading">${title}</div>`;
+const pill = (text, tone = 'neutral') => `<span class="meta-pill" data-tone="${tone}">${text}</span>`;
+const header = (title, meta = '', tint = 'neutral') => {
+  if (!meta || (Array.isArray(meta) && !meta.length)) return `<div class="demo-card-heading">${title}</div>`;
+  const items = Array.isArray(meta) ? meta : [{text: meta, tone: tint}];
+  const badges = items.filter(Boolean).map(item => typeof item === 'string' ? pill(item, tint) : pill(item.label ? `<span>${item.label}</span><strong>${item.value}</strong>` : item.text, item.tone || tint)).join('');
+  return `<div class="demo-card-head"><div class="demo-card-heading">${title}</div><div class="card-meta-pills">${badges}</div></div>`;
+};
 const metric = (label, value, tint = '') => `<div class="mini-metric"><span>${label}</span><strong${tint ? ` style="color:${color(tint)}"` : ''}>${value}</strong></div>`;
 function lineChart(values, tint, label, fixedMax) {
   const max = fixedMax || Math.max(...values) * 1.12;
@@ -22,46 +29,103 @@ function lineChart(values, tint, label, fixedMax) {
   return svg(`${grid()}<path d="${path} L390 125H10Z" fill="${color(tint)}" opacity=".18"/><path d="${path}" fill="none" stroke="${color(tint)}" stroke-width="2.5" stroke-linejoin="round"/>${points.map(([x,y], index) => `<circle cx="${x}" cy="${y}" r="3" fill="${color(tint)}"><title>${index + 1}: ${values[index]}</title></circle>`).join('')}`, label).replace('<svg ', '<svg preserveAspectRatio="none" ');
 }
 function scatter(data, t) {
-  const plot = data.scatter.map(([x,y]) => `<circle cx="${24+x/4*350}" cy="${116-y/13*100}" r="4" fill="${color('teal')}" opacity=".72"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
-  const threshold = 24 + data.p95TTFT / 4 * 350;
-  return svg(`${grid()}<path d="M${threshold} 12V120" stroke="${color('blue')}" stroke-dasharray="4 4"/><text x="${threshold-4}" y="12" text-anchor="end" class="plot-label">p95 ${data.p95TTFT}s</text>${plot}<text x="15" y="135" class="plot-label">0s</text><text x="195" y="135" text-anchor="middle" class="plot-label">TTFT →</text><text x="380" y="135" class="plot-label">4s</text><text x="12" y="10" class="plot-label">${t.duration} (s)</text>`,t.latency);
+  const xPos = v => +(38 + Math.min(4, v) / 4 * 364).toFixed(1);
+  const yPos = v => +(132 - Math.min(12, v) / 12 * 110).toFixed(1);
+  const hGrid = [0, 4, 8, 12].map(sec => `<path d="M38 ${yPos(sec)}H402" class="plot-grid"/><text x="32" y="${yPos(sec) + 3.5}" text-anchor="end" class="plot-label">${sec}s</text>`).join('');
+  const vGrid = [0, 1, 2, 3, 4].map(sec => `<path d="M${xPos(sec)} 22V132" class="plot-grid plot-grid-v"/><text x="${xPos(sec)}" y="147" text-anchor="middle" class="plot-label">${sec}s</text>`).join('');
+  const ttftX = xPos(data.p95TTFT);
+  const latY = yPos(data.p95Latency);
+  const plot = data.scatter.map(([x, y]) => `<circle cx="${xPos(x)}" cy="${yPos(y)}" r="4" fill="rgba(20,184,166,.52)" stroke="#0d9488" stroke-width="1"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
+  const refs = `<path data-scatter-ref="latency" d="M38 ${latY}H402" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5 4"/><text x="398" y="${latY - 5}" text-anchor="end" class="scatter-ref-label rose">p95 ${data.p95Latency}s</text><path data-scatter-ref="ttft" d="M${ttftX} 18V132" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ttftX - 5}" y="15" text-anchor="end" class="scatter-ref-label sky">p95 TTFT ${data.p95TTFT}s</text>`;
+  return svg(`${hGrid}${vGrid}${refs}${plot}<text x="38" y="13" class="plot-label">${t.duration}</text><text x="220" y="160" text-anchor="middle" class="plot-label">TTFT →</text>`, t.latency, '0 0 420 164');
 }
-function speeds(data, t) {
-  const maximum = Math.max(1,...data.speeds);
-  return `<div class="speed-list">${demo.models.map((model,index) => `<div><span>${model.name}</span><div class="speed-track"><i style="width:${data.speeds[index]/maximum*100}%;background:${color(model.color)}"></i></div><strong>${data.speeds[index].toFixed(model.speedDecimals)} <small>t/s</small></strong></div>`).join('')}</div>`;
+function speeds(data, t, scope = 'stage') {
+  const maximum = Math.max(1, ...data.speeds, ...(data.speedEarlier || []));
+  const rows = demo.models.map((model, index) => {
+    const recent = data.speeds[index];
+    const earlier = data.speedEarlier ? data.speedEarlier[index] : recent * 0.92;
+    const barMax = Math.max(1, ...data.speeds);
+    const pct = +(recent / barMax * 100).toFixed(2);
+    const p1 = +(earlier / maximum * 100).toFixed(2);
+    const p2 = +(recent / maximum * 100).toFixed(2);
+    const left = Math.min(p1, p2), span = Math.abs(p2 - p1);
+    const c = color(model.color);
+    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${pct}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
+  }).join('');
+  const topTick = Math.ceil(maximum / 10) * 10;
+  return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span></span><div><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div><span></span></div></div>`;
 }
-function donut(data, t, selected) {
-  const total = sum(data.tokens);
+function donut(data, t, selected, scope = 'analysis') {
+  const total = sum(data.tokens), totalCost = sum(data.costs);
   let offset = 0;
-  const rings = demo.models.map((model,index) => {
+  const rings = demo.models.map((model, index) => {
     const fraction = data.tokens[index] / total;
-    const html = `<circle cx="70" cy="70" r="50" fill="none" stroke="${color(model.color)}" stroke-width="16" pathLength="100" stroke-dasharray="${Math.max(0,fraction*100-1.5)} ${100-fraction*100+1.5}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)" opacity="${selected < 0 || selected === index ? 1 : .17}"><title>${model.name}: ${(fraction*100).toFixed(1)}%</title></circle>`;
-    offset += fraction*100;
+    const active = selected < 0 || selected === index;
+    const html = `<circle cx="70" cy="70" r="50" fill="none" stroke="${color(model.color)}" stroke-width="${selected === index ? 18 : 15}" pathLength="100" stroke-dasharray="${Math.max(0, fraction * 100 - 1.6)} ${100 - fraction * 100 + 1.6}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)" opacity="${active ? 1 : .18}"><title>${model.name}: ${compact(data.tokens[index])} (${(fraction * 100).toFixed(1)}%) · $${data.costs[index].toFixed(2)}</title></circle>`;
+    offset += fraction * 100;
     return html;
   }).join('');
-  const center = selected < 0 ? total : data.tokens[selected];
-  return `<div class="distribution-layout">${svg(`${rings}<text x="70" y="69" text-anchor="middle" class="donut-value">${compact(center)}</text><text x="70" y="85" text-anchor="middle" class="plot-label">TOKENS</text>`,t.distribution,'0 0 140 140')}<div class="model-legend">${demo.models.map((model,index) => `<button data-model="${index}" aria-pressed="${selected === index}"><i class="demo-dot" style="--series:${color(model.color)}"></i><span>${model.name}</span><strong>${(data.tokens[index]/total*100).toFixed(1)}%</strong></button>`).join('')}</div></div>`;
+  const centerTokens = selected < 0 ? total : data.tokens[selected];
+  const centerSub = selected < 0 ? `$${totalCost.toFixed(2)}` : `$${data.costs[selected].toFixed(2)} · ${(data.tokens[selected] / total * 100).toFixed(1)}%`;
+  const legend = demo.models.map((model, index) => {
+    const share = (data.tokens[index] / total * 100).toFixed(1);
+    return `<button type="button" data-model="${index}" aria-pressed="${selected === index}" style="--series:${color(model.color)}"><div class="model-rank-top"><span class="model-rank-num">${index + 1}</span>${providerBrandIcon(model.provider, model.name, `${scope}-mdl-${index}`)}<span class="model-rank-name">${model.name}</span><strong>${share}%</strong></div><div class="model-rank-bar"><i style="width:${share}%"></i></div><div class="model-rank-meta"><span>${compact(data.tokens[index])} Tokens</span><span>$${data.costs[index].toFixed(2)}</span></div></button>`;
+  }).join('');
+  return `<div class="distribution-layout">${svg(`<circle cx="70" cy="70" r="50" fill="none" stroke="var(--soft)" stroke-width="15"/>${rings}<text x="70" y="67" text-anchor="middle" class="donut-value">${compact(centerTokens)}</text><text x="70" y="83" text-anchor="middle" class="plot-label">${centerSub}</text>`, t.distribution, '0 0 140 140')}<div class="model-legend">${legend}</div></div>`;
 }
-function stackedBars(data,t,selected) {
-  const max = Math.max(...data.requests);
-  const total = sum(data.tokens);
-  const width = 350 / data.requests.length;
-  const bars = data.requests.map((value,index) => {
-    let base = 120;
-    return demo.models.map((model,m) => {
-      const height = value/max*105*data.tokens[m]/total;
+function stackedBars(data, t, selected) {
+  const series = buildTokenSeries(data);
+  const bucketTotals = data.requests.map((_, i) => sum(series.map(vals => vals[i])));
+  const peak = Math.max(1, ...bucketTotals);
+  const ceiling = Math.ceil(peak * 1.1 / 500000) * 500000;
+  const step = 348 / data.requests.length;
+  const gridLines = [0, 0.5, 1].map(frac => {
+    const y = +(124 - frac * 102).toFixed(1);
+    return `<path d="M44 ${y}H394" class="plot-grid"/><text x="38" y="${y + 3.5}" text-anchor="end" class="plot-label">${frac === 0 ? '0' : compact(ceiling * frac)}</text>`;
+  }).join('');
+  const bars = data.requests.map((_, index) => {
+    let base = 124;
+    return demo.models.map((model, m) => {
+      const val = series[m][index];
+      const height = Math.max(1.5, val / ceiling * 102);
       base -= height;
-      return `<rect x="${25+index*width}" y="${base}" width="${width*.6}" height="${height}" rx="1.5" fill="${color(model.color)}" opacity="${selected < 0 || selected === m ? .9 : .15}"><title>${model.name} · ${index+1}: ${compact(Math.round(data.tokens[m]*value/sum(data.requests)))}</title></rect>`;
+      const y = base;
+      base -= 0.9;
+      return `<rect x="${(48 + index * step).toFixed(1)}" y="${y.toFixed(1)}" width="${(step * 0.62).toFixed(1)}" height="${height.toFixed(1)}" rx="2" fill="${color(model.color)}" opacity="${selected < 0 || selected === m ? .92 : .16}"><title>${model.name} · ${compact(val)} Tokens</title></rect>`;
     }).join('');
   }).join('');
-  return svg(grid()+bars,t.tokenTrend);
+  return svg(gridLines + bars, t.tokenTrend, '0 0 400 136');
 }
-function requestTable(data,t,selected) {
-  return `<div class="demo-table-wrap"><table class="demo-table"><thead><tr><th>${t.time}</th><th>${t.model}</th><th>${t.status}</th><th>Tokens</th></tr></thead><tbody>${data.events.map((event,index) => `<tr class="${selected === index ? 'record-selected' : ''}"><td><button data-record="${index}" aria-pressed="${selected === index}" aria-label="${t.viewRecord} ${event.time}">${event.time}</button></td><td>${demo.models[event.model].name}</td><td><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></td><td>${compact(event.tokens)}</td></tr>`).join('')}</tbody></table></div>`;
+function requestTable(data, t, selected, scope = 'req') {
+  const head = `<div class="request-head" aria-hidden="true"><span>${t.time}</span><span>${t.model}</span><span>${t.status}</span><span>Tokens</span></div>`;
+  const rows = data.events.map((event, index) => {
+    const model = demo.models[event.model];
+    return `<button type="button" class="request-row${selected === index ? ' record-selected' : ''}" data-record="${index}" aria-pressed="${selected === index}" aria-label="${escape(t.viewRecord)} ${event.time} · ${escape(model.name)}"><span class="req-time">${event.time}</span><span class="req-model">${providerBrandIcon(model.provider, model.name, `${scope}-row-${index}`)}<span class="req-model-text"><strong>${model.name}</strong><small>${event.protocol} · ${event.endpoint}</small></span></span><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span><span class="req-tokens"><strong>${event.ok ? compact(event.tokens) : '—'}</strong><small>${event.latency.toFixed(2)}s</small></span></button>`;
+  }).join('');
+  return `<div class="request-log-list">${head}${rows}</div>`;
 }
-function credential(item,t) {
-  const bar = (label,value) => `<div class="quota-meter"><div><span>${label}</span><strong>${value}%</strong></div><div class="quota-track"><i style="width:${value}%;background:${color(value < 50 ? 'orange' : 'teal')}"></i></div></div>`;
-  return `<div class="credential-title"><strong>${item.name}</strong><span class="status-pill ok">${t.healthy}</span></div>${item.groups ? item.groups.map(group => bar(t[group.label],group.remaining)).join('') : bar(t.fiveHour,item.remaining)+bar(t.weekly,item.weekly)}`;
+function requestInspector(event, t, number, scope = 'req') {
+  const model = demo.models[event.model];
+  const banner = `<div class="inspector-banner"><div class="inspector-model">${providerBrandIcon(model.provider, model.name, `${scope}-insp`)}<div><strong>${model.name}</strong><span>POST ${event.endpoint} · ${event.time}</span></div></div><span class="status-pill ${event.ok ? 'ok' : 'error'}">${event.ok ? t.success : t.failed}</span></div>`;
+  const stats = `<div class="inspector-grid">${metric(t.duration, event.latency.toFixed(2) + 's')}${metric('TTFT', event.ok ? event.ttft.toFixed(2) + 's' : '—')}${metric(t.streamSpeed, event.ok ? event.speed.toFixed(1) + ' t/s' : 'HTTP ' + event.code)}${metric('Tokens', number(event.tokens), event.ok ? 'blue' : '')}</div>`;
+  if (!event.ok) {
+    return `${banner}${stats}<div class="inspector-alert">${uiIcon('alert')}<span>HTTP ${event.code} · ${t.upstreamTimeout}</span></div>`;
+  }
+  const cachePct = Math.round(event.cached / Math.max(1, event.input) * 1000) / 10;
+  const cachedWidth = +(event.cached / event.tokens * 100).toFixed(1);
+  const uncachedWidth = +((event.input - event.cached) / event.tokens * 100).toFixed(1);
+  const outWidth = Math.max(4, +(100 - cachedWidth - uncachedWidth).toFixed(1));
+  return `${banner}${stats}<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${cachePct}%</strong></span><span>↑ ${number(event.input)} · ↓ ${number(event.output)} · $${event.cost.toFixed(4)}</span></div><div class="inspector-cache-bar" aria-hidden="true"><i class="seg-cached" style="width:${cachedWidth}%"></i><i class="seg-input" style="width:${uncachedWidth}%"></i><i class="seg-output" style="width:${outWidth}%"></i></div></div>`;
+}
+function credential(item, t, data, scope = 'cred') {
+  const bar = (label, value, reset) => `<div class="quota-meter"><div><span>${label}</span><span class="quota-meter-right">${reset ? `<small>${reset}</small>` : ''}<strong>${value}%</strong></span></div><div class="quota-track"><i style="width:${value}%;background:${value < 50 ? '#f59e0b' : '#10b981'}"></i></div></div>`;
+  const cells = Array.from({length: 20}, (_, idx) => `<i class="${idx === item.quietSlot ? 'quiet' : 'ok'}"></i>`).join('');
+  const health = `<div class="cred-health-strip" aria-label="5h ${item.health}%"><span class="cred-health-window">5h</span><div class="cred-health-cells" aria-hidden="true">${cells}</div><strong>${item.health.toFixed(1)}%</strong></div>`;
+  const meters = item.groups
+    ? item.groups.map(group => bar(t[group.label], group.remaining, group.reset)).join('')
+    : bar(t.fiveHour, item.remaining, item.reset5h) + bar(t.weekly, item.weekly, item.resetWeek);
+  const footer = item.cache ? `<div class="cred-footer"><span>${uiIcon('cache')} ${t.tokenCache} <strong>${item.cache}%</strong></span><span>${sum(data.quotaTokens).toFixed(2)}M · $${data.quotaCost.toFixed(2)}</span></div>` : '';
+  return `<div class="credential-title"><div class="credential-brand">${providerBrandIcon(item.provider, item.name, `${scope}-${item.provider}`)}<strong>${item.name}</strong><span class="meta-pill" data-tone="${item.planTone}">${item.plan}</span><span class="meta-pill" data-tone="purple">• ${item.priority}</span></div><div class="credential-state"><span class="status-pill ok">${t.healthy}</span><span class="cred-toggle" aria-hidden="true"><i></i></span></div></div>${health}${meters}${footer}`;
 }
 // 与 Keeper 配额历史一致：每 1% 配额的 Token 柱、费用虚线、剩余比例折线。
 export function quotaEfficiencyPoints(data) {
@@ -126,6 +190,7 @@ function quotaLegend(t) {
 }
 // Keeper UsageComparisonCharts 的原始堆叠面积配色；图形与图例共用同一组系列。
 const tokenColors = ['#cfe3fc','#387ff5','#234f91'];
+const tokenStrokes = ['#93c5fd','#2563eb','#173768'];
 export function buildTokenSeries(data) {
   return data.tokens.map((total,model) => {
     const weights = data.requests.map((value,index) => value*(1+.32*Math.sin(index*.8+model*1.9)));
@@ -147,6 +212,7 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
   const t = previewCopy[language] || previewCopy.en;
   const series = buildTokenSeries(data), total = sum(data.tokens);
   const visible = series.map((values,index) => values.map(value => hidden.includes(index) ? 0 : value));
+  const visibleTotal = sum(data.tokens.filter((_, index) => !hidden.includes(index)));
   const peak = Math.max(1,...data.requests.map((_,index) => sum(visible.map(values => values[index]))));
   const scale = 10**Math.floor(Math.log10(peak));
   const ceiling = Math.ceil(peak*1.08/scale)*scale;
@@ -154,15 +220,16 @@ export function renderOverview(period = 'day', language = 'en', hidden = []) {
   const project = values => values.map((value,index) => [index/(values.length-1)*800,240-value/ceiling*240]);
   const areas = visible.map((values,index) => {
     const upper = lower.map((value,bucket) => value+values[bucket]);
-    const path = smoothCurve(project(upper))+' '+smoothCurve(project(lower).reverse(),'L')+' Z';
+    const topLine = smoothCurve(project(upper));
+    const path = topLine+' '+smoothCurve(project(lower).reverse(),'L')+' Z';
     lower = upper;
-    return hidden.includes(index) ? '' : `<path data-token-area="${index}" d="${path}" fill="${tokenColors[index]}"><title>${escape(demo.models[index].name)}: ${compact(data.tokens[index])}</title></path>`;
+    return hidden.includes(index) ? '' : `<g><path data-token-area="${index}" d="${path}" fill="${tokenColors[index]}"><title>${escape(demo.models[index].name)}: ${compact(data.tokens[index])}</title></path><path d="${topLine}" fill="none" stroke="${tokenStrokes[index]}" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
   }).join('');
   const gridLines = [0,60,120,180,240].map(y => `<path d="M0 ${y}H800" class="plot-grid" vector-effect="non-scaling-stroke"/>`).join('');
   const ticks = period === 'week' ? [0,data.requests.length-1] : [0,3,6,9,data.requests.length-1];
   const labels = ticks.map((index,tick) => `<span style="left:${index/(data.requests.length-1)*100}%">${period === 'week' ? (tick === 0 ? t.axisWeekStart : t.axisWeekEnd) : String(Math.round(index*24/data.requests.length)).padStart(2,'0')+':00'}</span>`).join('');
   const legend = demo.models.map((model,index) => `<button type="button" data-token-series="${index}" aria-pressed="${!hidden.includes(index)}" aria-label="${escape(model.name)} · ${compact(data.tokens[index])} Tokens · ${(data.tokens[index]/total*100).toFixed(1)}%"><span class="token-series-name"><i style="background:${tokenColors[index]}"></i>${escape(model.name)}</span><span class="token-series-value">${compact(data.tokens[index])}<small>${(data.tokens[index]/total*100).toFixed(1)}%</small></span></button>`).join('');
-  return `<div class="token-trend-heading">${header(t.tokenTrends)}<div class="token-total"><strong data-metric="tokens">${compact(total)}</strong><span>Tokens</span></div></div><div class="token-chart" role="img" aria-label="${escape(t.tokenTrends)}"><div class="token-y-axis">${[1,.75,.5,.25,0].map(value => `<span style="top:${(1-value)*100}%">${compact(ceiling*value)}</span>`).join('')}</div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">${gridLines}${areas}</svg><div class="token-x-axis">${labels}</div></div><div class="token-series-wrap"><div class="token-series-list">${legend}</div></div>`;
+  return `<div class="token-trend-heading">${header(t.tokenTrends)}<div class="token-total"><strong data-metric="tokens">${compact(visibleTotal)}</strong><span>Tokens</span></div></div><div class="token-chart" role="img" aria-label="${escape(t.tokenTrends)}"><div class="token-y-axis">${[1,.75,.5,.25,0].map(value => `<span style="top:${(1-value)*100}%">${compact(ceiling*value)}</span>`).join('')}</div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">${gridLines}${areas}</svg><div class="token-x-axis">${labels}</div></div><div class="token-series-wrap"><div class="token-series-list">${legend}</div></div>`;
 }
 function tokenActivity(data,t) {
   const total = sum(data.tokens);
@@ -172,13 +239,13 @@ function tokenActivity(data,t) {
   values[values.length-1] += total-sum(values);
   const positive = values.filter(value => value > 0).sort((a,b) => a-b);
   const low = positive[Math.ceil(positive.length*.05)-1], high = positive[Math.ceil(positive.length*.95)-1];
-  const colors = ['var(--soft)','#dbeafe','#93c5fd','#60a5fa','#3b82f6','#1d4ed8'];
+  const colors = ['#ebedf2','#dbeafe','#93c5fd','#60a5fa','#3b82f6','#1d4ed8'];
   const cells = values.map((value,index) => {
     const level = value === 0 ? 0 : Math.min(5,Math.max(1,1+Math.floor((Math.log1p(Math.min(high,Math.max(low,value)))-Math.log1p(low))/(Math.log1p(high)-Math.log1p(low))*5)));
-    return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}" width="9" height="9" rx="1.5" fill="${colors[level]}"><title>${index+1} · ${compact(value)} Tokens</title></rect>`;
+    return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}" width="9" height="9" rx="1.8" fill="${colors[level]}"><title>${index+1} · ${compact(value)} Tokens</title></rect>`;
   }).join('');
   const input = Math.round(total*.72);
-  return `<div class="token-activity-heading">${header(t.tokenActivity)}<div class="token-activity-summary"><span class="token-activity-label">${t.activityTotal}</span><strong class="token-activity-value">${compact(total)}</strong><span class="token-activity-details"><span>${t.tokenInput} ${compact(input)}</span><span>${t.tokenOutput} ${compact(total-input)}</span></span></div></div><svg class="token-activity-heatmap" viewBox="0 0 621 81" role="img" aria-label="${escape(t.tokenActivity)} · ${compact(total)} Tokens">${cells}</svg><div class="token-activity-legend"><span>${t.tokenLess}</span>${colors.map(color => `<i style="background:${color}"></i>`).join('')}<span>${t.tokenMore}</span></div>`;
+  return `<div class="token-activity-heading">${header(t.tokenActivity)}<div class="token-activity-summary"><span class="token-activity-label">${t.activityTotal}</span><strong class="token-activity-value">${compact(total)}</strong><span class="token-activity-details"><span>${t.tokenInput} ${compact(input)}</span><span>${t.tokenOutput} ${compact(total-input)}</span><span class="activity-cache-chip">${t.tokenCache} ${data.cacheRate}%</span></span></div></div><svg class="token-activity-heatmap" viewBox="0 0 621 81" role="img" aria-label="${escape(t.tokenActivity)} · ${compact(total)} Tokens">${cells}</svg><div class="token-activity-legend"><span>${t.tokenLess}</span>${colors.map(color => `<i style="background:${color}"></i>`).join('')}<span>${t.tokenMore}</span></div>`;
 }
 export function renderPreview(view = 'overview', period = 'day', language = 'en', selection = {}) {
   const data = demo[period] || demo.day;
@@ -189,25 +256,37 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   let main, accent;
   switch (view) {
     case 'realtime':
-      main = header(t.latency, `${t.p95} ${data.p95TTFT}s`, 'teal') + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
-      accent = header(t.speed,'t/s','purple') + speeds(data,t);
+      main = header(t.latency, [{label:'TTFT',value:data.p95TTFT+'s',tone:'blue'},{label:'p95',value:`${data.p95Latency}s · ${data.scatterSamples}`}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
+      accent = header(t.speed,[{text:`○ ${t.speedEarlier}`},{text:`● ${t.speedRecent}`,tone:'purple'}]) + speeds(data,t,selection.scope || 'stage');
       break;
-    case 'analysis':
-      main = header(t.distribution,t.sample,'purple') + donut(data,t,selectedModel);
-      accent = header(t.tokenTrend,'','teal') + `<div class="demo-plot compact-plot">${stackedBars(data,t,selectedModel)}</div>` + axis(t,period);
-      break;
-    case 'request-events': {
-      const event = data.events[selectedRecord];
-      main = header(t.requestLog,t.recent) + requestTable(data,t,selectedRecord);
-      accent = header(t.requestDetail, event.time, 'purple') + `<div class="mini-metrics">${metric(t.duration,event.latency.toFixed(2)+'s')}${metric('TTFT',event.ok ? event.ttft.toFixed(2)+'s' : '—')}${metric('Tokens',number(event.tokens),'blue')}</div>`;
+    case 'analysis': {
+      const activeLabel = selectedModel >= 0 ? demo.models[selectedModel].name : compact(sum(data.tokens)) + ' Tokens';
+      main = header(t.distribution, activeLabel, 'purple') + donut(data, t, selectedModel, selection.scope || 'stage');
+      accent = header(t.tokenTrend, [{label:t.totalCost,value:'$'+sum(data.costs).toFixed(2),tone:'teal'}]) + `<div class="demo-plot compact-plot">${stackedBars(data,t,selectedModel)}</div>` + `<div class="plot-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>`;
       break;
     }
-    case 'credentials':
-      return {main:credential(demo.credentials[0],t),accent:credential(demo.credentials[1],t),third:credential(demo.credentials[2],t)};
-    case 'quota-history':
-      main = header(t.quotaTrend,`${t.current} ${data.quota.at(-1)}%`,'orange') + `<div class="quota-chart-value"><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
-      accent = header(t.cycleSummary,t.sample,'blue') + `<div class="mini-metrics">${metric(t.tokensUsed,sum(data.quotaTokens).toFixed(1)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,(data.quota[0]-data.quota.at(-1))+'%')}</div>`;
+    case 'request-events': {
+      const event = data.events[selectedRecord];
+      const sc = selection.scope || 'stage';
+      main = header(t.requestLog, [{text: `${number(sum(data.requests))} ${t.eventsCount}`, tone: 'blue'}]) + requestTable(data, t, selectedRecord, sc);
+      accent = header(t.requestDetail, [{text: `${event.protocol} · HTTP ${event.code}`, tone: event.ok ? 'teal' : 'orange'}]) + requestInspector(event, t, number, sc);
       break;
+    }
+    case 'credentials': {
+      const sc = selection.scope || 'stage';
+      return {main:credential(demo.credentials[0],t,data,sc),accent:credential(demo.credentials[1],t,data,sc),third:credential(demo.credentials[2],t,data,sc)};
+    }
+    case 'quota-history': {
+      const consumed = data.quota[0] - data.quota.at(-1);
+      const totalQuotaTokens = sum(data.quotaTokens);
+      const perPointTokens = compact(Math.round(totalQuotaTokens * 1e6 / consumed));
+      const perPointCost = (data.quotaCost / consumed).toFixed(2);
+      const fullTokens = (totalQuotaTokens / consumed * 100).toFixed(2) + 'M';
+      const fullCost = (data.quotaCost / consumed * 100).toFixed(2);
+      main = header(t.quotaTrend, [{text: t.cycleInProgress, tone: 'blue'}, {text: t.weekly}]) + `<div class="quota-chart-value"><div><strong>${data.quota.at(-1)}<small>%</small></strong><span>${t.remaining}</span></div><span class="meta-pill" data-tone="orange">${perPointTokens} · $${perPointCost} / 1%</span></div><div class="demo-plot quota-plot">${quotaCombo(data,t)}</div>` + quotaLegend(t);
+      accent = header(t.cycleSummary, [{text: `${consumed}% / 100%`, tone: 'blue'}]) + `<div class="mini-metrics">${metric(t.tokensUsed,totalQuotaTokens.toFixed(1)+'M','blue')}${metric(t.totalCost,'$'+data.quotaCost.toFixed(2))}${metric(t.quotaUsed,consumed+'%')}</div><div class="cycle-efficiency-grid"><div class="cycle-efficiency-box"><span>${t.medianPerPoint}</span><strong>${perPointTokens} · $${perPointCost}</strong></div><div class="cycle-efficiency-box"><span>${t.fullQuotaEst}</span><strong>${fullTokens} · $${fullCost}</strong></div></div>`;
+      break;
+    }
     default: {
       return {main:renderOverview(period,language,selection.hiddenTokens || []),accent:tokenActivity(data,t)};
     }
@@ -215,6 +294,6 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   return {main, accent};
 }
 export function renderDetail(view, period = 'day', language = 'en') {
-  const cards = renderPreview(view,period,language);
+  const cards = renderPreview(view,period,language,{scope:'detail-'+view});
   return `<div class="detail-main">${cards.main}</div><div class="detail-accent">${cards.accent}</div>`;
 }
