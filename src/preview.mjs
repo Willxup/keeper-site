@@ -406,7 +406,7 @@ function tokenActivity(data,t) {
   values[values.length-1] += total-sum(values);
   const positive = values.filter(value => value > 0).sort((a,b) => a-b);
   const low = positive[Math.ceil(positive.length*.05)-1], high = positive[Math.ceil(positive.length*.95)-1];
-  const colors = ['var(--heat-0,#ebedf2)','var(--heat-1,#dbeafe)','#93c5fd','#60a5fa','#3b82f6','#1d4ed8'];
+  const colors = ['var(--heat-0,#ebedf2)','var(--heat-1,#dbeafe)','var(--heat-2,#93c5fd)','var(--heat-3,#60a5fa)','var(--heat-4,#3b82f6)','var(--heat-5,#1d4ed8)'];
   const cells = values.map((value,index) => {
     const level = value === 0 ? 0 : Math.min(5,Math.max(1,1+Math.floor((Math.log1p(Math.min(high,Math.max(low,value)))-Math.log1p(low))/(Math.log1p(high)-Math.log1p(low))*5)));
     return `<rect x="${Math.floor(index/7)*12}" y="${index%7*12}"${level ? ` class="hm-${level}"` : ''}><title>${index+1} · ${compact(value)} Tokens</title></rect>`;

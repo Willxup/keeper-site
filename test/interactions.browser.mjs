@@ -33,7 +33,8 @@ for (const engine of ['chromium', 'webkit']) {
         hmSized: Boolean(r0 && r0.width > 0 && Math.abs(r0.width - r0.height) < 0.2),
         hmRx: hmRects[0] ? getComputedStyle(hmRects[0]).rx : '',
         hmColors: new Set(hmRects.map(r => getComputedStyle(r).fill)).size,
-        noRedundantBlur: (accentStyle.backdropFilter || accentStyle.webkitBackdropFilter || 'none') === 'none'
+        noRedundantBlur: (accentStyle.backdropFilter || accentStyle.webkitBackdropFilter || 'none') === 'none',
+        background: accentStyle.backgroundColor
       };
     });
     assert.equal(overviewCheck.hmCount, 364, `${engine}: heatmap renders 364 cells`);
@@ -41,6 +42,17 @@ for (const engine of ['chromium', 'webkit']) {
     assert.equal(overviewCheck.hmRx, '1.8px', `${engine}: CSS-styled heatmap rects preserve rounded corners`);
     assert.equal(overviewCheck.hmColors, 6, `${engine}: CSS-styled heatmap preserves all 6 intensity levels`);
     assert.equal(overviewCheck.noRedundantBlur, true, `${engine}: opaque desktop overview accent card drops redundant backdrop-filter`);
+    assert.equal(overviewCheck.background, 'rgb(255, 255, 255)', `${engine}: unblurred overview foreground card is fully opaque`);
+    // Both themes follow Keeper's light-to-deep ramp, and the legend always matches the cells.
+    const heatRamp = () => page.evaluate(() => ({
+      cells: [1, 2, 3, 4, 5].map(level => getComputedStyle(document.querySelector(`#preview-accent .hm-${level}`)).fill),
+      legend: [...document.querySelectorAll('#preview-accent .token-activity-legend i')].slice(1).map(el => getComputedStyle(el).backgroundColor)
+    }));
+    const ramps = {light: ['rgb(219, 234, 254)', 'rgb(147, 197, 253)', 'rgb(96, 165, 250)', 'rgb(59, 130, 246)', 'rgb(29, 78, 216)'], dark: ['rgb(96, 165, 250)', 'rgb(59, 130, 246)', 'rgb(37, 99, 235)', 'rgb(29, 78, 216)', 'rgb(30, 64, 175)']};
+    assert.deepEqual(await heatRamp(), {cells: ramps.light, legend: ramps.light}, `${engine}: light heatmap uses Keeper's ramp`);
+    await page.locator('#theme-toggle').click();
+    assert.deepEqual(await heatRamp(), {cells: ramps.dark, legend: ramps.dark}, `${engine}: dark heatmap uses Keeper's ramp`);
+    await page.locator('#theme-toggle').click();
     const overviewTruncated = await page.locator('#preview-main .token-series-name').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
     assert.equal(overviewTruncated, false, `${engine}: overview model names fit without truncation`);
 
@@ -134,6 +146,11 @@ for (const engine of ['chromium', 'webkit']) {
     assert.match(await page.locator('#preview-main').innerText(), /186ms/);
     await page.locator('#preview-accent [data-ranking-granularity="weekly"]').click();
     assert.equal(await page.locator('#preview-accent [data-ranking-granularity="weekly"]').getAttribute('aria-pressed'), 'true');
+    await page.locator('#preview-accent [data-ranking-model="1"]').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#preview-accent .rank-back-btn').evaluate(el => el === document.activeElement), true, `${engine}: opening a model moves focus to the back button`);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#preview-accent [data-ranking-model="1"]').evaluate(el => el === document.activeElement), true, `${engine}: going back returns focus to the opened model`);
     await page.locator('#preview-accent [data-ranking-model="0"]').click();
     assert.equal(await page.locator('#preview-accent [data-ranking-metric]').count(), 7, `${engine}: model drilldown renders all 7 metrics`);
     await page.locator('#preview-accent [data-ranking-metric="ttftMs"]').click();
@@ -191,11 +208,17 @@ for (const engine of ['chromium', 'webkit']) {
       return {
         main: Number(mainStyle.zIndex),
         accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex),
-        mainBlur: mainStyle.backdropFilter || mainStyle.webkitBackdropFilter || 'none'
+        mainBlur: mainStyle.backdropFilter || mainStyle.webkitBackdropFilter || 'none',
+        mainBackground: mainStyle.backgroundColor
       };
     });
     assert.ok(defaultZ.main > defaultZ.accent, `${engine}: Codex defaults to foreground`);
     assert.equal(defaultZ.mainBlur, 'none', `${engine}: opaque desktop foreground credential card drops redundant backdrop-filter`);
+    assert.equal(defaultZ.mainBackground, 'rgb(255, 255, 255)', `${engine}: unblurred Codex card never shows rear card text through it`);
+    await page.locator('#theme-toggle').click();
+    assert.equal(await page.locator('#preview-main').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(38, 35, 32)', `${engine}: dark Codex card is fully opaque`);
+    await page.locator('#theme-toggle').click();
+    await page.mouse.move(10, 10);
     const credLayout = await page.evaluate(() => {
       const comp = document.querySelector('.composition').getBoundingClientRect();
       const main = document.querySelector('#preview-main').getBoundingClientRect();

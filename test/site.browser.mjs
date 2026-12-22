@@ -8,7 +8,7 @@ assert.ok(!/data:image\/(png|webp|jpeg)|assets\/screenshots|CLIProxyAPI Integrat
 for (const engine of ['chromium', 'webkit']) {
   const browser = await launchBrowser(engine);
   try {
-    for (const width of [390, 728, 1100, 1920, 2560]) {
+    for (const width of [390, 728, 1100, 1440, 1920, 2560]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'zh-CN', reducedMotion: 'reduce' });
       await context.route('https://keeper.test/**', route => route.fulfill({ contentType: 'text/html', body: html }));
       const page = await context.newPage();
@@ -104,7 +104,7 @@ for (const engine of ['chromium', 'webkit']) {
               const parent = el.getBoundingClientRect();
               const rects = cards.map(card => card.getBoundingClientRect());
               const layers = cards.map(card => Number.parseInt(getComputedStyle(card).zIndex,10) || 0);
-              const textRects = cards.map(card => [...card.querySelectorAll('.demo-card-heading,.token-total,.token-series-name,.token-series-value')].map(element => { const range = document.createRange(); range.selectNodeContents(element); return range.getBoundingClientRect(); }));
+              const textRects = cards.map(card => [...card.querySelectorAll('.demo-card-heading,.token-total,.token-x-axis span,.token-y-axis span,.token-series-name,.token-series-value')].filter(element => getComputedStyle(element).display !== 'none').map(element => { const range = document.createRange(); range.selectNodeContents(element); return range.getBoundingClientRect(); }));
               return {
                 left:parent.left,width:parent.width,count:cards.length,
                 inside:rects.every(rect => rect.bottom <= parent.bottom+1 && rect.top >= parent.top-1 && rect.left >= parent.left-1 && rect.right <= parent.right+1),

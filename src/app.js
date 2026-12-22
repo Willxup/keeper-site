@@ -37,6 +37,8 @@ tabIndicator.setAttribute('aria-hidden','true');
 tabTrack.append(tabIndicator);
 const reducedTransitions = matchMedia('(prefers-reduced-motion: reduce)');
 const reducePreviewMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 每次重新查询：WebKit 在视口刚变化时，已缓存的 MediaQueryList 可能仍是旧结果。
+const stackedStage = () => matchMedia('(max-width: 1199.98px)').matches;
 const stageHeightCache = new Map();
 let detailsLanguage = 'en';
 let stageMeasureKey = '';
@@ -133,11 +135,17 @@ function setLanguage(value, initial = false) {
   stabilizeStage();
   syncTabIndicator(false);
 }
-// 以当前宽度和语言下七个场景的自然高度取最大值，并按宽度缓存结果避免重复测量。
+// 桌面端以当前宽度和语言中七个场景的自然高度取最大值，并按宽度缓存结果避免重复测量。
+// 1200px 以下卡片改为竖排，各场景高度相差数百像素，统一预留会留下大片空白，改为随内容自适应。
 function stabilizeStage(force = false) {
   const width = stage.clientWidth;
   const key = `${language}:${width}`;
   if (!force && key === stageMeasureKey) return;
+  if (stackedStage()) {
+    stage.style.minHeight = '';
+    stageMeasureKey = key;
+    return;
+  }
   if (!force && stageHeightCache.has(key)) {
     stage.style.minHeight = stageHeightCache.get(key)+'px';
     stageMeasureKey = key;
@@ -157,7 +165,8 @@ function stabilizeStage(force = false) {
   const probeThird = probe.querySelector('.third-card');
   let height = 0;
   try {
-    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'usage', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage', scope: 'probe'};
+    // 首字榜带有刻度尺，是排行各榜中最高的一种，用它测量才能覆盖榜单切换。
+    const probeSelection = {model: -1, record: 0, hiddenTokens: [], quotaWindow: 'fiveHour', reqMode: 'details', session: 0, logSection: 'response', rankingBoard: 'ttft', rankingGranularity: 'daily', rankingModel: -1, rankingMetric: 'usage', scope: 'probe'};
     for (const view of views) {
       const cards = renderPreview(view,period,language,probeSelection);
       probe.dataset.view = view;
@@ -271,6 +280,7 @@ document.addEventListener('click',event => {
   const target = event.target.closest('[data-model],[data-record],[data-token-series],[data-quota-window],[data-req-mode],[data-session],[data-log-section],[data-ranking-board],[data-ranking-granularity],[data-ranking-model],[data-ranking-metric]');
   if (!target) return;
   const scope = target.closest('#preview-accent') ? '#preview-accent' : '#preview-main';
+  const previousModel = selection.rankingModel;
   let attribute;
   if (target.dataset.tokenSeries !== undefined) {
     const index = Number(target.dataset.tokenSeries);
@@ -289,7 +299,9 @@ document.addEventListener('click',event => {
   else { selection.record = Number(target.dataset.record); attribute = 'data-record'; }
   const value = target.getAttribute(attribute);
   renderDemo();
-  document.querySelector(`${scope} [${attribute}="${value}"]`)?.focus({preventScroll:true});
+  // 模型列表与详情互相替换，原按钮已不存在：进入详情时聚焦返回键，返回时聚焦刚才的模型行。
+  const swapped = attribute === 'data-ranking-model' ? `[data-ranking-model="${value === '-1' ? previousModel : -1}"]` : `[${attribute}="${value}"]`;
+  document.querySelector(`${scope} ${swapped}`)?.focus({preventScroll:true});
 });
 let saved;
 try { saved = localStorage.getItem('keeper-site-language'); } catch { /* 私密模式不依赖持久化。 */ }
@@ -299,7 +311,14 @@ let savedTheme;
 try { savedTheme = localStorage.getItem('keeper-site-theme'); } catch { /* 私密模式不依赖持久化。 */ }
 const rawTheme = new URLSearchParams(location.search).get('theme')?.trim().toLowerCase();
 setTheme(rawTheme === 'dark' || rawTheme === 'light' ? rawTheme : (savedTheme === 'dark' ? 'dark' : 'light'));
-themeToggle?.addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark', true));
+themeToggle?.addEventListener('click', () => {
+  setTheme(theme === 'dark' ? 'light' : 'dark', true);
+  // 地址栏带主题参数时同步更新，否则刷新会被旧参数覆盖。
+  const url = new URL(location.href);
+  if (!url.searchParams.has('theme')) return;
+  url.searchParams.set('theme', theme);
+  try { history.replaceState(null, '', url); } catch { /* 受限上下文忽略历史替换。 */ }
+});
 setLanguage(explicit || (Object.hasOwn(copy,saved) ? saved : detectLanguage(navigator.languages || [navigator.language || 'en'])), true);
 function closeLanguageMenu(restoreFocus = false) {
   languageMenu.hidden = true;
@@ -339,7 +358,8 @@ languageMenu.addEventListener('keydown',event => {
 function syncDemoCopyLabel() {
   if (!demoCopyButton || !demoCopyLabel) return;
   const text = copy[language] || copy.en;
-  demoCopyLabel.textContent = demoCopyButton.dataset.copied === 'true' ? text.demoCopied : text.demoCopy;
+  const state = demoCopyButton.dataset.copied;
+  demoCopyLabel.textContent = state === 'true' ? text.demoCopied : state === 'false' ? text.demoCopyFailed : text.demoCopy;
 }
 function openDemoPopover(pinned = false) {
   if (!demoPopover || !demoTrigger) return;
@@ -362,7 +382,7 @@ function closeDemoPopover(restoreFocus = false) {
     demoSuppressFocusOpen = false;
   }
 }
-async function copyText(value) {
+async function copyText(value, host = document.body) {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(value);
@@ -374,9 +394,12 @@ async function copyText(value) {
     field.value = value;
     field.setAttribute('readonly','');
     field.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-    document.body.append(field);
+    // 临时输入框放在浮层内并在移除前归还焦点，避免焦点离开时浮层被关闭。
+    const active = document.activeElement;
+    host.append(field);
     field.select();
     const ok = document.execCommand('copy');
+    active?.focus?.({preventScroll:true});
     field.remove();
     return ok;
   } catch {
@@ -401,8 +424,10 @@ if (demoWrap && demoTrigger && demoPopover) {
     demoPointerActivating = false;
   });
   demoTrigger.addEventListener('click',event => {
-    event.preventDefault();
     demoPointerActivating = false;
+    // 组合键点击保留浏览器原生的新标签页、新窗口与下载行为。
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     if (!demoPopover.hidden && demoPopoverPinned) closeDemoPopover();
     else openDemoPopover(true);
   });
@@ -410,9 +435,10 @@ if (demoWrap && demoTrigger && demoPopover) {
     if (!demoWrap.contains(event.relatedTarget) && !demoPopoverPinned) closeDemoPopover();
   });
   demoCopyButton?.addEventListener('click',async () => {
-    await copyText(demoCopyButton.dataset.copyValue || 'keeper-demo');
-    demoCopyButton.dataset.copied = 'true';
+    const copied = await copyText(demoCopyButton.dataset.copyValue || 'keeper-demo', demoPopover);
+    demoCopyButton.dataset.copied = String(copied);
     syncDemoCopyLabel();
+    if (!copied) getSelection()?.selectAllChildren(demoPopover.querySelector('.demo-popover-code'));
     clearTimeout(demoCopyTimer);
     demoCopyTimer = setTimeout(() => {
       delete demoCopyButton.dataset.copied;

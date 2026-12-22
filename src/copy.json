@@ -18,6 +18,7 @@
     "demoPasswordLabel": "Demo password",
     "demoCopy": "Copy",
     "demoCopied": "Copied",
+    "demoCopyFailed": "Copy manually",
     "demoOpen": "Open Demo",
     "overview": "Overview",
     "realtime": "Realtime",
@@ -50,7 +51,6 @@
     "source": "View Source",
     "tagline": "Every flow leaves a trace.",
     "footerCopyright": "© 2026",
-    "footerPoweredBy": "Powered by",
     "footerAuthorAria": "Willxup GitHub profile"
   },
   "zh-cn": {
@@ -72,6 +72,7 @@
     "demoPasswordLabel": "演示密码",
     "demoCopy": "复制",
     "demoCopied": "已复制",
+    "demoCopyFailed": "请手动复制",
     "demoOpen": "进入演示",
     "overview": "总览",
     "realtime": "实时诊断",
@@ -104,7 +105,6 @@
     "source": "查看源码",
     "tagline": "万千流转，皆有迹可循。",
     "footerCopyright": "© 2026",
-    "footerPoweredBy": "开发维护",
     "footerAuthorAria": "Willxup 的 GitHub 主页"
   },
   "zh-tw": {
@@ -123,10 +123,11 @@
     "intro": "留存完整用量歷史。將模型成本、即時延遲、請求會話、憑證配額與社群排行，匯聚在一個獨立部署的面板中。",
     "start": "開始使用",
     "liveDemo": "線上示範",
-    "demoPasswordLabel": "展示密碼",
+    "demoPasswordLabel": "示範密碼",
     "demoCopy": "複製",
     "demoCopied": "已複製",
-    "demoOpen": "開啟展示",
+    "demoCopyFailed": "請手動複製",
+    "demoOpen": "開啟示範",
     "overview": "總覽",
     "realtime": "即時診斷",
     "analysis": "用量分析",
@@ -158,7 +159,6 @@
     "source": "檢視原始碼",
     "tagline": "萬千流轉，皆有跡可循。",
     "footerCopyright": "© 2026",
-    "footerPoweredBy": "開發維護",
     "footerAuthorAria": "Willxup 的 GitHub 個人檔案"
   }
 }

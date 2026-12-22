@@ -53,6 +53,7 @@ for(const engine of ['chromium','webkit']){
    assert.ok((await page.locator('.install-choice').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height))).every(height=>height<=110));
    assert.ok((await page.locator('.install-choice.guide-link').evaluateAll(nodes=>nodes.map(node=>node.href))).every(url=>url.includes('#')&&(language==='en'||url.includes('README.zh.md'))));
    assert.equal(await page.locator('.install-choice').nth(5).getAttribute('href'),'https://github.com/Willxup/cpa-plugin-usage-keeper');
+   assert.match(await page.locator('.footer-meta').innerText(),/Powered By\s+Willxup/,`${engine}/${width}/${language}: footer keeps the fixed Powered By credit`);
    const footerSize = await page.locator('.footer-meta').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
    assert.ok(footerSize >= 11, `${engine}/${width}: footer font size stays >= 11px (${footerSize}px)`);
    if(language==='en') assert.match(await page.locator('[data-t="startTitle"]').textContent(),/Your History\./);
@@ -70,6 +71,25 @@ for(const engine of ['chromium','webkit']){
    await page.mouse.move(10,10);
    await page.waitForFunction(()=>document.querySelector('#demo-popover').hidden);
   }
+  const modified=await page.evaluate(()=>['ctrlKey','metaKey','shiftKey'].map(key=>{
+   const trigger=document.querySelector('#demo-trigger');let prevented=null;
+   const probe=event=>{prevented=event.defaultPrevented;event.preventDefault()};
+   document.addEventListener('click',probe,{once:true});
+   trigger.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,[key]:true}));
+   return prevented;
+  }));
+  assert.deepEqual(modified,[false,false,false],`${engine}/${width}: modifier clicks on Live Demo keep native link behavior`);
+  // A blocked clipboard must never report success; the password is selected for manual copying instead.
+  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('denied'))},configurable:true});window.__exec=document.execCommand;document.execCommand=()=>false});
+  await page.locator('#demo-trigger').click();
+  await page.locator('#demo-copy').click();
+  await page.waitForFunction(()=>document.querySelector('#demo-copy').dataset.copied==='false');
+  assert.equal(await page.locator('#demo-copy-label').textContent(),'請手動複製',`${engine}/${width}: failed copy asks for manual copying`);
+  assert.equal(await page.evaluate(()=>getSelection().toString().trim()),'keeper-demo',`${engine}/${width}: failed copy selects the password`);
+  assert.equal(await page.locator('#demo-popover').isVisible(),true,`${engine}/${width}: failed copy keeps the popover open`);
+  assert.equal(await page.evaluate(()=>{const row=document.querySelector('.demo-popover-cred').getBoundingClientRect(),code=document.querySelector('.demo-popover-code').getBoundingClientRect(),button=document.querySelector('#demo-copy').getBoundingClientRect();return button.right<=row.right+.5&&button.left>=code.right-.5}),true,`${engine}/${width}: failure label fits`);
+  await page.evaluate(()=>{delete navigator.clipboard;document.execCommand=window.__exec});
+  await page.keyboard.press('Escape');
   // Outside click closes pinned popover, and dark mode keeps popover inside viewport with zero overflow.
   await page.locator('#theme-toggle').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
@@ -116,6 +136,11 @@ for(const engine of ['chromium','webkit']){
   await page.locator('#language').click();await page.locator('.hero-logo').click();
   assert.equal(await page.locator('#language-menu').isVisible(),false);
   await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  await page.goto('https://keeper.test/?theme=dark');
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.locator('#theme-toggle').click();
+  await page.reload();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),null,`${engine}/${width}: a manual theme choice survives reload with ?theme=`);
   await page.goto('https://keeper.test/?lang=zh-TW');
   assert.equal(await page.locator('html').getAttribute('lang'),'zh-tw','mixed-case lang query param is honored');
   await page.evaluate(()=>{history.replaceState=()=>{throw new Error('Blocked')}});
