@@ -10,7 +10,7 @@ for(const engine of ['chromium','webkit']){
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('https://keeper.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
   await page.goto('https://keeper.test/?lang=en');
-  for(const width of [390,728,768,1024,1199,1200,1280,1440,1920]){
+  for(const width of [390,728,768,1024,1199,1200,1280,1366,1440,1920]){
    const stacked=width<1200;
    await page.setViewportSize({width,height:900});
    for(const language of ['en','zh-cn','zh-tw']){
@@ -26,6 +26,7 @@ for(const engine of ['chromium','webkit']){
     if(stacked){
      sizes.forEach((s,i)=>assert.ok(Math.abs(s.height-s.natural)<=1,`${engine}/${width}/${language}/${views[i]}: stacked stage hugs its content without reserved blank space`));
     }else{
+     sizes.forEach((s,i)=>assert.ok(s.height-s.natural<=48,`${engine}/${width}/${language}/${views[i]}: desktop stage reserves no large blank space (${Math.round(s.height-s.natural)}px)`));
      assert.ok(Math.max(...sizes.map(s=>s.height))-Math.min(...sizes.map(s=>s.height))<=1,`${engine}/${width}/${language}: stable stage height`);
      assert.ok(Math.max(...sizes.map(s=>s.next))-Math.min(...sizes.map(s=>s.next))<=1,`${engine}/${width}/${language}: following section does not jump`);
     }
