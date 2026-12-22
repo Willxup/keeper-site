@@ -11,6 +11,20 @@ test('icons render self-contained SVGs for all Keeper providers, clients, and ra
     assert.match(svg, /<svg viewBox="0 0 24 24"/);
     assert.doesNotMatch(svg, /<img|http|undefined/);
   }
+  const agA = providerBrandIcon('antigravity', 'Antigravity', 'scope-a');
+  const agB = providerBrandIcon('antigravity', 'Antigravity', 'scope-b');
+  assert.match(agA, /<mask id="ag-m-scope-a"/);
+  assert.equal((agA.match(/<filter /g) || []).length, 11);
+  assert.match(agA, /id="ag-f11-scope-a"/);
+  const agIds = [...(agA + agB).matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(agIds).size, agIds.length, 'Antigravity SVG IDs are unique across instances');
+  const gemA = providerBrandIcon('gemini', 'Gemini', 'scope-a');
+  const gemB = providerBrandIcon('gemini', 'Gemini', 'scope-b');
+  assert.equal((gemA.match(/<path /g) || []).length, 4);
+  assert.equal((gemA.match(/<linearGradient /g) || []).length, 3);
+  assert.match(gemA, /id="gem-2-scope-a"/);
+  const gemIds = [...(gemA + gemB).matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(gemIds).size, gemIds.length, 'Gemini SVG IDs are unique across instances');
   assert.match(clientIcon('claude-code', 'Claude Code', '1'), /data-provider="claude"/);
   assert.match(clientIcon('codex-cli', 'Codex CLI', '2'), /data-provider="codex"/);
   assert.match(clientIcon('opencode', 'OpenCode', '3'), /data-provider="opencode"/);
@@ -89,19 +103,22 @@ test('credentials expose three providers and quota history uses the actual per-p
     }
   }
 });
-test('both model-speed charts use the requested names, precision and pure dumbbell positions', () => {
+test('both model-speed charts use the requested names, precision and aligned dual-track bar and dumbbell positions', () => {
   for (const language of ['en','zh-cn','zh-tw']) {
     for (const markup of [renderPreview('realtime','day',language).accent,renderDetail('realtime','day',language)]) {
       for (const name of ['GPT 6 Astra','Claude Opus 5.5','Gemini 4 Carbon']) assert.ok(markup.includes(name));
       for (const speed of ['23.9','51.63','50.96']) assert.ok(markup.includes(`${speed} <small>t/s</small>`));
-      assert.doesNotMatch(markup, /speed-track/);
+      const bars = [...markup.matchAll(/speed-track"><i style="width:([\d.]+)%/g)].map(match => Number(match[1]));
       const earliers = [...markup.matchAll(/speed-node earlier" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
       const recents = [...markup.matchAll(/speed-node recent" style="left:([\d.]+)%"/g)].map(match => Number(match[1]));
+      assert.equal(bars.length,3);
       assert.equal(earliers.length,3);
       assert.equal(recents.length,3);
       assert.ok(recents.every(pos => pos > 0 && pos <= 100));
+      assert.deepEqual(bars, recents);
       assert.deepEqual(earliers, [20.8, 47.9, 52.4].map(v => +(v / 60 * 100).toFixed(2)));
       assert.deepEqual(recents, [23.9, 51.63, 50.96].map(v => +(v / 60 * 100).toFixed(2)));
+      assert.match(markup, /speed-scale" aria-hidden="true"><span><\/span><div><span>0<\/span><span>30<\/span><span>60 t\/s<\/span><\/div><span><\/span>/);
     }
   }
 });
@@ -115,6 +132,14 @@ test('demo fixtures keep account usage within the aggregate and current quotas c
     assert.ok(data.quota.every(value => value >= 0 && value <= 100));
     assert.ok(data.quotaTokens.reduce((a,b) => a+b,0)*1e6 <= data.tokens[0]);
     assert.ok(data.quotaCost <= data.costs[0]);
+    assert.equal(data.scatterSamples, data.scatter.length);
+    assert.ok(data.scatter.length >= 36 && data.scatter.length <= 40);
+    assert.ok(data.scatter.every(([ttft, duration]) => ttft > 0 && duration > ttft));
+    const sortedTtft = data.scatter.map(([x]) => x).sort((a, b) => a - b);
+    const sortedLat = data.scatter.map(([, y]) => y).sort((a, b) => a - b);
+    const p95Idx = Math.ceil(0.95 * data.scatter.length) - 1;
+    assert.equal(sortedTtft[p95Idx], data.p95TTFT);
+    assert.equal(sortedLat[p95Idx], data.p95Latency);
     assert.ok(data.events.every(event => event.model < demo.models.length && event.tokens >= 0 && event.input + event.output === event.tokens && event.cached <= event.input && event.ttft <= event.latency && (!event.ok || Math.abs(event.output / event.latency - event.speed) < 0.05)));
   }
 });
@@ -132,8 +157,12 @@ test('every demo renders accessible, localized markup without raster imagery', (
 test('keeper cards render authentic headers, provider avatars, dual scatter refs, and telemetry details', () => {
   for (const language of ['en','zh-cn','zh-tw']) {
     const rt = renderPreview('realtime','day',language);
-    assert.match(rt.main, /data-scatter-ref="latency"/);
-    assert.match(rt.main, /data-scatter-ref="ttft"/);
+    assert.match(rt.main, /data-scatter-ref="latency"[^>]*stroke="var\(--scatter-latency\)"/);
+    assert.match(rt.main, /data-scatter-ref="ttft"[^>]*stroke="var\(--scatter-ttft\)"/);
+    const scatterDots = [...rt.main.matchAll(/<circle class="scatter-dot"[^>]*>/g)].map(m => m[0]);
+    assert.equal(scatterDots.length, demo.day.scatter.length);
+    assert.ok(scatterDots.every(tag => tag.includes('r="3.2"') && tag.includes('stroke="none"') && !tag.includes('stroke-width')));
+    assert.match(rt.accent, /speed-track/);
     assert.match(rt.accent, /speed-dumbbell/);
     assert.match(rt.accent, /data-provider="openai"/);
     assert.match(rt.accent, /data-provider="claude"/);
@@ -164,16 +193,20 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.match(reqSessions.accent, /session-share-list/);
     const creds = renderPreview('credentials','day',language);
     assert.match(creds.main, /data-provider="codex"/);
-    assert.match(creds.main, /plan-badge" data-tone="enterprise">Pro 20x/);
+    assert.match(creds.main, /plan-badge-flow/);
+    assert.match(creds.main, /plan-badge-corona/);
+    assert.match(creds.main, /plan-badge" data-tone="enterprise">.*plan-badge-label">Pro 20x/);
     assert.match(creds.main, /cred-metrics/);
-    assert.match(creds.main, /cred-health-strip/);
+    assert.match(creds.main, /cred-health-strip" aria-label="5h 99\.8%"><span class="cred-health-window">5h<\/span><div class="cred-health-cells"/);
+    assert.doesNotMatch(creds.main + creds.accent + creds.third, /cred-health-head/);
     assert.equal((creds.main.match(/<i class="(?:ok|warn|fail|quiet)"><\/i>/g) || []).length, 30);
     assert.doesNotMatch(creds.main, /status-pill ok/);
     assert.match(creds.main, /sub-countdown/);
     assert.match(creds.accent, /data-provider="claude"/);
-    assert.match(creds.accent, /plan-badge" data-tone="gold">Max 5x/);
+    assert.match(creds.accent, /plan-badge" data-tone="gold">.*plan-badge-label">Max</);
+    assert.doesNotMatch(creds.accent, /Max 5x/);
     assert.match(creds.third, /data-provider="antigravity"/);
-    assert.match(creds.third, /plan-badge" data-tone="blue">Pro/);
+    assert.match(creds.third, /plan-badge" data-tone="blue">.*plan-badge-label">Pro</);
     const quota = renderPreview('quota-history','day',language);
     assert.match(quota.main, /data-quota-window="fiveHour" aria-pressed="true"/);
     assert.match(quota.main, /data-quota-window="weekly" aria-pressed="false"/);
@@ -210,6 +243,10 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     const mixSum = Object.values(demo.ranking.insights.models[0].tokenMix).reduce((a,b) => a+b, 0);
     assert.ok(Math.abs(mixSum - 100) < 0.01);
     const edDiag = renderDetail('diagnostics','day',language);
+    assert.match(edDiag, /ribbon-canvas-wrap/);
+    assert.match(edDiag, /ribbon-total[^>]*>100%</);
+    assert.match(edDiag, /ribbon-topline/);
+    assert.match(edDiag, /ribbon-subline/);
     assert.match(edDiag, /data-ribbon-flow="0"/);
     assert.match(edDiag, /data-ribbon-flow="3"/);
     assert.match(edDiag, /DeepSeek V4/);
@@ -218,6 +255,8 @@ test('keeper cards render authentic headers, provider avatars, dual scatter refs
     assert.ok(Math.abs(demo.editorial.tokenShare.flows.reduce((s,f) => s + f.share, 0) - 100) < 0.01);
     assert.ok(Math.abs(demo.editorial.tokenComposition.segments.reduce((s,sg) => s + sg.share, 0) - 100) < 0.01);
     const edQuota = renderDetail('quota-roi','day',language);
+    assert.match(edQuota, /plan-badge" data-tone="gold">.*plan-badge-label">Max</);
+    assert.doesNotMatch(edQuota, /Max 5x/);
     assert.match(edQuota, /\$319\.99/);
     assert.match(edQuota, /\$1,781/);
     assert.match(edQuota, /\$1,216\.80/);

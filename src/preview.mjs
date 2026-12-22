@@ -34,8 +34,8 @@ function scatter(data, t) {
   const ttftX = xPos(data.p95TTFT);
   const latY = yPos(data.p95Latency);
   const ttftRight = ttftX < 300;
-  const plot = data.scatter.map(([x, y]) => `<circle cx="${xPos(x)}" cy="${yPos(y)}" r="4" fill="rgba(20,184,166,.52)" stroke="#0d9488" stroke-width="1"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
-  const refs = `<path data-scatter-ref="latency" d="M38 ${latY}H402" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5 4"/><text x="398" y="${latY - 6}" text-anchor="end" class="scatter-ref-label rose">p95 ${data.p95Latency}s</text><path data-scatter-ref="ttft" d="M${ttftX} 24V136" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ttftRight ? ttftX + 6 : ttftX - 6}" y="35" text-anchor="${ttftRight ? 'start' : 'end'}" class="scatter-ref-label sky">p95 TTFT ${data.p95TTFT}s</text>`;
+  const plot = data.scatter.map(([x, y]) => `<circle class="scatter-dot" cx="${xPos(x)}" cy="${yPos(y)}" r="3.2" fill="var(--scatter-dot)" stroke="none"><title>TTFT ${x}s · ${t.duration} ${y}s</title></circle>`).join('');
+  const refs = `<path data-scatter-ref="latency" d="M38 ${latY}H402" stroke="var(--scatter-latency)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="398" y="${latY - 6}" text-anchor="end" class="scatter-ref-label rose">p95 ${data.p95Latency}s</text><path data-scatter-ref="ttft" d="M${ttftX} 24V136" stroke="var(--scatter-ttft)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ttftRight ? ttftX + 6 : ttftX - 6}" y="35" text-anchor="${ttftRight ? 'start' : 'end'}" class="scatter-ref-label sky">p95 TTFT ${data.p95TTFT}s</text>`;
   return svg(`${hGrid}${vGrid}${refs}${plot}<text x="38" y="14" class="plot-label">${t.duration}</text><text x="220" y="170" text-anchor="middle" class="plot-label">TTFT →</text>`, t.latency, '0 0 420 176');
 }
 function speeds(data, t, scope = 'stage') {
@@ -48,9 +48,9 @@ function speeds(data, t, scope = 'stage') {
     const p2 = +(recent / topTick * 100).toFixed(2);
     const left = Math.min(p1, p2), span = +(Math.abs(p2 - p1)).toFixed(2);
     const c = color(model.color);
-    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-top"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-readout"><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong></div></div><div class="speed-visual"><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-rail"></span><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div></div>`;
+    return `<div class="speed-row" title="${escape(model.name)} · ${t.speedEarlier} ${earlier.toFixed(1)} t/s → ${t.speedRecent} ${recent.toFixed(model.speedDecimals)} t/s"><div class="speed-model">${providerBrandIcon(model.provider, model.name, `${scope}-spd-${index}`)}<span>${model.name}</span></div><div class="speed-visual"><div class="speed-track"><i style="width:${p2}%;background:${c}"></i></div><div class="speed-dumbbell" aria-hidden="true" style="--tone:${c}"><span class="speed-bridge" style="left:${left}%;width:${span}%"></span><span class="speed-node earlier" style="left:${p1}%"></span><span class="speed-node recent" style="left:${p2}%"></span></div></div><div class="speed-readout"><strong>${recent.toFixed(model.speedDecimals)} <small>t/s</small></strong><span class="speed-shift">${earlier.toFixed(1)} → ${recent.toFixed(1)}</span></div></div>`;
   }).join('');
-  return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div></div>`;
+  return `<div class="speed-list">${rows}<div class="speed-scale" aria-hidden="true"><span></span><div><span>0</span><span>${Math.round(topTick / 2)}</span><span>${topTick} t/s</span></div><span></span></div></div>`;
 }
 function donut(data, t, selected, scope = 'analysis') {
   const total = sum(data.tokens), totalCost = sum(data.costs);
@@ -143,23 +143,24 @@ function requestSessionDetail(s, t, number, scope = 'sess') {
   const footer = `<div class="inspector-cache"><div class="inspector-cache-top"><span>${uiIcon('cache')} ${t.cacheHit} <strong>${s.cacheRate}%</strong></span><span>${compact(s.tokens)} Tokens · $${s.cost.toFixed(2)}</span></div><div class="inspector-sub-metrics"><span>${t.tokenCacheWrite} ${compact(s.cacheWrite)}</span><span>${t.tokenReasoning} ${compact(s.reasoning)}</span><span>↓ ${compact(s.output)}</span></div></div>`;
   return `${banner}${stats}<div class="session-share-list">${shares}</div>${footer}`;
 }
-function credential(item, t, number, scope = 'cred') {
+const planBadge = (plan, tone) => `<span class="plan-badge" data-tone="${tone}"><span class="plan-badge-flow" aria-hidden="true"></span><span class="plan-badge-corona" aria-hidden="true"></span><span class="plan-badge-label">${escape(plan)}</span></span>`;
+function credential(item, t, scope = 'cred') {
   const toneFor = value => value >= 50 ? 'ok' : value >= 20 ? 'warn' : 'danger';
   const bar = (label, value, reset, tokens, cost) => {
     const tone = toneFor(value);
     return `<div class="quota-meter"><div><span>${label}</span><span class="quota-meter-right"><strong data-tone="${tone}">${value}%</strong></span></div><div class="quota-track"><i data-tone="${tone}" style="width:${value}%"></i></div><div class="quota-meter-meta"><span>${tokens.toFixed(2)}M · $${cost.toFixed(2)}</span><span>${reset}</span></div></div>`;
   };
-  const stats = `<div class="cred-metrics"><div><span>${t.requests}</span><strong>${compact(item.requests)}</strong></div><div><span>${t.successRate}</span><strong>${item.successRate.toFixed(2)}%</strong></div><div><span>Tokens</span><strong>${compact(item.tokens)}</strong></div><div><span>${t.tokenCache}</span><strong>${item.cache.toFixed(1)}%</strong></div></div>`;
+  const stats = `<div class="cred-metrics"><div><span>${t.requests}</span><strong>${compact(item.requests)}</strong></div><div><span>${t.successRate}</span><strong class="cred-metric-ok">${item.successRate.toFixed(2)}%</strong></div><div><span>Tokens</span><strong>${compact(item.tokens)}</strong></div><div><span>${t.tokenCache}</span><strong>${item.cache.toFixed(1)}%</strong></div></div>`;
   const buckets = item.healthBuckets || Array.from({length: 30}, (_, idx) => idx === item.quietSlot ? 'quiet' : 'ok');
   const cells = buckets.map(state => `<i class="${state}"></i>`).join('');
-  const health = `<div class="cred-health-strip" aria-label="5h ${item.health}%"><div class="cred-health-head"><span class="cred-health-window">5h · ${number(item.health5hRequests)} ${t.requests}</span><strong>${item.health.toFixed(1)}%</strong></div><div class="cred-health-cells" aria-hidden="true">${cells}</div></div>`;
+  const health = `<div class="cred-health-strip" aria-label="5h ${item.health.toFixed(1)}%"><span class="cred-health-window">5h</span><div class="cred-health-cells" aria-hidden="true">${cells}</div><strong>${item.health.toFixed(1)}%</strong></div>`;
   const meters = item.groups
     ? item.groups.map(group => bar(t[group.label], group.remaining, group.reset, group.tokens, group.cost)).join('')
     : bar(t.window5h, item.remaining, item.reset5h, item.window5hTokens, item.window5hCost) + bar(t.windowWeekly, item.weekly, item.resetWeek, item.windowWeekTokens, item.windowWeekCost);
   const daysPct = Math.max(8, Math.min(100, Math.round(item.subscriptionDaysLeft / item.subscriptionCycleDays * 100)));
   const subLabel = t.daysLeft.replace('{n}', item.subscriptionDaysLeft);
   const footer = `<div class="cred-footer"><span class="sub-countdown">${uiIcon('clock')}<span>${subLabel}</span><span class="sub-progress" aria-hidden="true"><i style="width:${daysPct}%"></i></span></span><span class="cred-actions" aria-hidden="true"><span>${uiIcon('edit')}</span><span>${uiIcon('reset')}</span><span>${uiIcon('refresh')}</span></span></div>`;
-  return `<div class="credential-title"><div class="credential-brand">${providerBrandIcon(item.provider, item.name, `${scope}-${item.provider}`)}<strong>${item.name}</strong><span class="plan-badge" data-tone="${item.planTone}">${item.plan}</span><span class="meta-pill" data-tone="purple">• ${item.priority}</span></div><div class="credential-state"><span class="cred-toggle" aria-hidden="true"><i></i></span></div></div>${stats}${health}<div class="cred-quota-grid">${meters}</div>${footer}`;
+  return `<div class="credential-title"><div class="credential-brand">${providerBrandIcon(item.provider, item.name, `${scope}-${item.provider}`)}<div class="credential-identity"><strong class="credential-name">${item.name}</strong><div class="credential-badges">${planBadge(item.plan, item.planTone)}<span class="cred-priority">${item.priority}</span></div></div></div><div class="credential-state"><span class="cred-toggle" aria-hidden="true"><i></i></span></div></div>${stats}${health}<div class="cred-quota-grid">${meters}</div>${footer}`;
 }
 // 与 Keeper 配额历史一致：每 1% 配额的 Token 柱、费用虚线、剩余比例折线。
 export function quotaEfficiencyPoints(data) {
@@ -411,7 +412,7 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
   let main, accent;
   switch (view) {
     case 'realtime':
-      main = realtimeHeader(t.latency, [{label:'TTFT',value:data.p95TTFT+'s',dot:'#0ea5e9'},{label:'p95',value:data.p95Latency+'s',sub:`· ${data.scatter.length}`,dot:'#fb7185'}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
+      main = realtimeHeader(t.latency, [{label:'TTFT',value:data.p95TTFT+'s',dot:'var(--scatter-ttft)'},{label:'p95',value:data.p95Latency+'s',sub:`· ${data.scatter.length}`,dot:'var(--scatter-latency)'}]) + `<div class="demo-plot scatter-plot">${scatter(data,t)}</div>`;
       accent = `<div class="demo-card-head"><div class="demo-card-heading">${t.speed}</div><div class="speed-legend" aria-hidden="true"><span><i></i>${t.speedEarlier}</span><span><i class="recent"></i>${t.speedRecent}</span></div></div>` + speeds(data,t,selection.scope || 'stage');
       break;
     case 'analysis': {
@@ -444,7 +445,7 @@ export function renderPreview(view = 'overview', period = 'day', language = 'en'
     }
     case 'credentials': {
       const sc = selection.scope || 'stage';
-      return {main:credential(demo.credentials[0],t,number,sc),accent:credential(demo.credentials[1],t,number,sc),third:credential(demo.credentials[2],t,number,sc)};
+      return {main:credential(demo.credentials[0],t,sc),accent:credential(demo.credentials[1],t,sc),third:credential(demo.credentials[2],t,sc)};
     }
     case 'quota-history': {
       const win = selection.quotaWindow === 'weekly' ? 'weekly' : 'fiveHour';
@@ -489,31 +490,34 @@ function tokenShareRibbons(t, scope = 'ed-ts') {
   const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
   const ts = demo.editorial.tokenShare;
   const flows = ts.flows;
-  const h = 152, w = 112, leftGap = 3, availH = h - 8 - leftGap * (flows.length - 1);
-  let yCursor = 4;
+  const w = 200, h = 220, leftX = 2, leftW = 7, startX = leftX + leftW, rightW = 3, endX = w - rightW;
   const rowH = h / flows.length;
+  const sourceHeight = Math.max(0, Math.min((h - 32) * 0.7, ...flows.map(f => f.share > 0 ? rowH * 0.78 * 100 / f.share : Infinity)));
+  const sourceY = (h - sourceHeight) / 2;
+  const labelBottomPct = +((1 - sourceY / h) * 100).toFixed(2);
+  const curveA = +(w * 0.43).toFixed(1), curveB = +(w * 0.57).toFixed(1);
   const defs = flows.map((_, i) => {
     const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
-    return `<linearGradient id="rib-${safeId}-${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${pal.base}" stop-opacity=".40"/><stop offset="100%" stop-color="${pal.light}" stop-opacity=".22"/></linearGradient>`;
+    return `<linearGradient id="rib-${safeId}-${i}" gradientUnits="userSpaceOnUse" x1="${startX}" y1="0" x2="${endX}" y2="0"><stop offset="0%" stop-color="${pal.base}" style="stop-opacity:var(--rib-stop-a,.38)"/><stop offset="100%" stop-color="${pal.light}" style="stop-opacity:var(--rib-stop-b,.22)"/></linearGradient>`;
   }).join('');
+  let cumShare = 0;
   const paths = flows.map((flow, i) => {
     const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
-    const segH = Math.max(8, availH * flow.share / 100);
-    const ly0 = yCursor, ly1 = yCursor + segH;
-    yCursor = ly1 + leftGap;
-    const rCenter = rowH * (i + 0.5);
-    const rHalf = Math.min(13, Math.max(5.5, segH * 0.42));
-    const ry0 = rCenter - rHalf, ry1 = rCenter + rHalf;
-    const cx1 = 44, cx2 = 72;
-    const d = `M10 ${ly0.toFixed(1)} C${cx1} ${ly0.toFixed(1)} ${cx2} ${ry0.toFixed(1)} ${w - 4} ${ry0.toFixed(1)} L${w - 4} ${ry1.toFixed(1)} C${cx2} ${ry1.toFixed(1)} ${cx1} ${ly1.toFixed(1)} 10 ${ly1.toFixed(1)} Z`;
+    const thickness = sourceHeight * flow.share / 100;
+    const ly0 = sourceY + sourceHeight * cumShare / 100;
+    cumShare += flow.share;
+    const ly1 = ly0 + thickness;
+    const ry0 = rowH * i + (rowH - thickness) / 2;
+    const ry1 = ry0 + thickness;
+    const d = `M${startX} ${ly0.toFixed(1)} C${curveA} ${ly0.toFixed(1)} ${curveB} ${ry0.toFixed(1)} ${endX} ${ry0.toFixed(1)} L${endX} ${ry1.toFixed(1)} C${curveB} ${ry1.toFixed(1)} ${curveA} ${ly1.toFixed(1)} ${startX} ${ly1.toFixed(1)} Z`;
     const tip = `${escape(flow.name)} · ${flow.share.toFixed(1)}% · ${compact(flow.tokens)} Tokens · ${t.editorialCacheRate} ${flow.cacheRate.toFixed(1)}% · $${flow.cost.toFixed(2)}`;
-    return `<rect x="1" y="${ly0.toFixed(1)}" width="8" height="${segH.toFixed(1)}" rx="3" fill="${pal.base}"/><path data-ribbon-flow="${i}" d="${d}" fill="url(#rib-${safeId}-${i})"><title>${tip}</title></path><rect x="${w - 4}" y="${ry0.toFixed(1)}" width="3" height="${(ry1 - ry0).toFixed(1)}" rx="1.5" fill="${pal.light}"/>`;
+    return `<g data-ribbon-flow="${i}"><path d="${d}" fill="url(#rib-${safeId}-${i})"><title>${tip}</title></path><rect x="${leftX}" y="${ly0.toFixed(1)}" width="${leftW}" height="${thickness.toFixed(1)}" fill="${pal.base}"/><rect x="${endX}" y="${ry0.toFixed(1)}" width="${rightW}" height="${thickness.toFixed(1)}" fill="${pal.base}"/></g>`;
   }).join('');
   const rows = flows.map((flow, i) => {
     const pal = RIBBON_PALETTE[i % RIBBON_PALETTE.length];
-    return `<div class="ribbon-row" style="--rib-ink:${pal.ink};--rib-dark:${pal.light};--rib-dot:${pal.base}"><div class="ribbon-row-left">${providerBrandIcon(flow.provider, flow.name, `${scope}-rf-${i}`)}<div class="ribbon-row-info"><strong>${flow.name}</strong><span>${compact(flow.tokens)} · ${t.editorialCacheRate} ${flow.cacheRate.toFixed(1)}%</span></div></div><div class="ribbon-row-right"><strong class="ribbon-share">${flow.share.toFixed(1)}%</strong><span>$${flow.cost.toFixed(2)}</span></div></div>`;
+    return `<div class="ribbon-row" style="--rib-ink:${pal.ink};--rib-dark:${pal.light};--rib-dot:${pal.base}"><div class="ribbon-topline">${providerBrandIcon(flow.provider, flow.name, `${scope}-rf-${i}`)}<span class="ribbon-name">${flow.name}</span><strong class="ribbon-share">${flow.share.toFixed(1)}%</strong></div><div class="ribbon-subline"><span>${compact(flow.tokens)}</span><span class="ribbon-cache">${t.editorialCacheRate}<strong>${flow.cacheRate.toFixed(1)}%</strong></span><span>$${flow.cost.toFixed(2)}</span></div></div>`;
   }).join('');
-  return header(t.editorialTokenShare, [{text: t.editorialWindow30m, tone: 'blue'}, {text: `${compact(ts.totalTokens)} · $${ts.totalCost.toFixed(2)}`}]) + `<div class="ribbon-stage">${svg(`<defs>${defs}</defs>${paths}`, t.editorialTokenShare, `0 0 ${w} ${h}`).replace('<svg ', '<svg class="ribbon-svg" preserveAspectRatio="none" ')}<div class="ribbon-rows">${rows}</div></div>`;
+  return header(t.editorialTokenShare, [{text: t.editorialWindow30m, tone: 'blue'}, {text: `${compact(ts.totalTokens)} · $${ts.totalCost.toFixed(2)}`}]) + `<div class="ribbon-stage"><div class="ribbon-canvas-wrap"><span class="ribbon-total" style="bottom:calc(${labelBottomPct}% + 6px)" aria-hidden="true">100%</span>${svg(`<defs>${defs}</defs>${paths}`, t.editorialTokenShare, `0 0 ${w} ${h}`).replace('<svg ', '<svg class="ribbon-svg" preserveAspectRatio="none" ')}</div><div class="ribbon-rows">${rows}</div></div>`;
 }
 function tokenCompositionRing(t, number, scope = 'ed-comp') {
   const safeId = String(scope).replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -543,7 +547,7 @@ function subscriptionRoiCard(t, scope = 'ed-roi') {
   const rows = roi.accounts.map((acc, i) => {
     const barColor = acc.avgWeeklyUsage >= 70 ? '#10b981' : acc.avgWeeklyUsage >= 35 ? '#3b82f6' : '#94a3b8';
     const tier = acc.returnMultiple >= 10 ? 'high' : acc.returnMultiple >= 1 ? 'mid' : 'low';
-    return `<div class="roi-row"><div class="roi-account">${providerBrandIcon(acc.provider, acc.name, `${scope}-ra-${i}`)}<div class="roi-account-meta"><div><strong>${acc.name}</strong><span class="plan-badge" data-tone="${acc.planTone}">${acc.plan}</span></div><span>$${acc.monthlySpend}${t.editorialPerMonth}</span></div></div><div class="roi-usage" title="${escape(t.editorialAvgUsage)} ${acc.avgWeeklyUsage}%"><span class="roi-usage-bar" aria-hidden="true"><i style="width:${acc.avgWeeklyUsage}%;background:${barColor}"></i></span><span>${acc.avgWeeklyUsage}%</span></div><div class="roi-val"><strong>$${acc.actualMonthlyValue.toFixed(0)}</strong><span>${t.editorialActualShort}</span></div><span class="roi-pill" data-tier="${tier}">×${acc.returnMultiple.toFixed(1)}</span></div>`;
+    return `<div class="roi-row"><div class="roi-account">${providerBrandIcon(acc.provider, acc.name, `${scope}-ra-${i}`)}<div class="roi-account-meta"><div><strong>${acc.name}</strong>${planBadge(acc.plan, acc.planTone)}</div><span>$${acc.monthlySpend}${t.editorialPerMonth}</span></div></div><div class="roi-usage" title="${escape(t.editorialAvgUsage)} ${acc.avgWeeklyUsage}%"><span class="roi-usage-bar" aria-hidden="true"><i style="width:${acc.avgWeeklyUsage}%;background:${barColor}"></i></span><span>${acc.avgWeeklyUsage}%</span></div><div class="roi-val"><strong>$${acc.actualMonthlyValue.toFixed(0)}</strong><span>${t.editorialActualShort}</span></div><span class="roi-pill" data-tier="${tier}">×${acc.returnMultiple.toFixed(1)}</span></div>`;
   }).join('');
   return header(t.editorialRoiTitle, [{text: t.editorialRoiSubtitle, tone: 'teal'}]) + summary + `<div class="roi-list">${rows}</div>`;
 }

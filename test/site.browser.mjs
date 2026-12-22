@@ -168,6 +168,8 @@ for (const engine of ['chromium', 'webkit']) {
     await fallback.goto('https://keeper.test/');
     assert.equal(await fallback.locator('h1 svg text').textContent(),'KEEPER');
     assert.equal(await fallback.locator('[data-metric="tokens"]').textContent(),'689.42M');
+    assert.equal(await fallback.locator('#demo-trigger').getAttribute('href'),'https://willxup.github.io/cpa-usage-keeper/','no-JS Live Demo links directly to demo URL');
+    assert.equal(await fallback.locator('#demo-popover').isVisible(),false,'no-JS demo popover stays hidden');
     assert.equal(await fallback.locator('.composition [data-token-area]').count(),3,'Token Trends is prerendered without JavaScript');
     assert.ok(await fallback.locator('#detail-diagnostics svg').count() > 0);
     for (const [key,text] of Object.entries({diagnosticsTitle:'Not just how much.\nHow well.',quotaTitle:'A quota is more\nthan a percentage.',startTitle:'Your CPA. Your History.\nYour Keeper.'})) {

@@ -27,12 +27,63 @@ for (const engine of ['chromium', 'webkit']) {
     const analysisTruncated = await page.locator('#preview-main .model-rank-name').evaluateAll(nodes => nodes.some(n => n.scrollWidth > n.clientWidth + 1));
     assert.equal(analysisTruncated, false, `${engine}: analysis model names fit without truncation`);
 
-    // 2. Instant chart tooltip appears within viewport bounds and dismisses on Escape / tab switch.
+    // 2. Instant chart tooltip, borderless Keeper scatter dots, and dual-track Model Speed alignment.
     await page.locator('#tab-realtime').click();
+    const scatterLight = await page.evaluate(() => {
+      const dots = [...document.querySelectorAll('#preview-main .scatter-plot circle.scatter-dot')];
+      const st = getComputedStyle(dots[0]);
+      return {
+        count: dots.length,
+        allBorderless: dots.every(d => d.getAttribute('r') === '3.2' && d.getAttribute('stroke') === 'none' && getComputedStyle(d).stroke === 'none'),
+        fill: st.fill,
+        ttftLine: getComputedStyle(document.querySelector('#preview-main [data-scatter-ref="ttft"]')).stroke,
+        latLine: getComputedStyle(document.querySelector('#preview-main [data-scatter-ref="latency"]')).stroke,
+        skyText: getComputedStyle(document.querySelector('#preview-main .scatter-ref-label.sky')).fill,
+        roseText: getComputedStyle(document.querySelector('#preview-main .scatter-ref-label.rose')).fill
+      };
+    });
+    assert.ok(scatterLight.count >= 36 && scatterLight.count <= 40, `${engine}: scatter cloud has 36-40 points (${scatterLight.count})`);
+    assert.equal(scatterLight.allBorderless, true, `${engine}: scatter dots are borderless with r=3.2`);
+    assert.equal(scatterLight.fill, 'rgba(45, 212, 191, 0.62)', `${engine}: light scatter dots match Keeper translucent teal`);
+    assert.equal(scatterLight.ttftLine, 'rgb(56, 189, 248)', `${engine}: light TTFT ref line matches Keeper`);
+    assert.equal(scatterLight.latLine, 'rgb(251, 113, 133)', `${engine}: light latency ref line matches Keeper`);
+    assert.equal(scatterLight.skyText, 'rgb(3, 105, 161)', `${engine}: light TTFT ref label matches Keeper`);
+    assert.equal(scatterLight.roseText, 'rgb(190, 18, 60)', `${engine}: light latency ref label matches Keeper`);
+    const speedCheck = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#preview-accent .speed-row')];
+      const scaleBox = document.querySelector('#preview-accent .speed-scale > div').getBoundingClientRect();
+      const midTick = document.querySelector('#preview-accent .speed-scale > div span:nth-child(2)').getBoundingClientRect();
+      const midTickCenter = midTick.left + midTick.width / 2;
+      return rows.map(row => {
+        const name = row.querySelector('.speed-model > span:last-child');
+        const track = row.querySelector('.speed-track').getBoundingClientRect();
+        const trackMid = track.left + track.width / 2;
+        const bar = row.querySelector('.speed-track > i').getBoundingClientRect();
+        const earlier = row.querySelector('.speed-node.earlier').getBoundingClientRect();
+        const recent = row.querySelector('.speed-node.recent').getBoundingClientRect();
+        const recentCenter = recent.left + recent.width / 2;
+        return {
+          truncated: name.scrollWidth > name.clientWidth + 1,
+          hasBarAndDumbbell: bar.width > 10 && earlier.width > 4 && recent.width > 4,
+          aligned: Math.abs(bar.right - recentCenter) <= 1,
+          scaleAligned: Math.abs(track.left - (scaleBox.left + 6)) <= 1.5 && Math.abs(track.right - (scaleBox.right - 6)) <= 1.5,
+          midTickCentered: Math.abs(midTickCenter - trackMid) <= 1.5
+        };
+      });
+    });
+    assert.equal(speedCheck.length, 3);
+    assert.ok(speedCheck.every(r => !r.truncated), `${engine}: desktop Model Speed names never truncate`);
+    assert.ok(speedCheck.every(r => r.hasBarAndDumbbell), `${engine}: Model Speed renders both fill bar and dumbbell`);
+    assert.ok(speedCheck.every(r => r.aligned), `${engine}: Model Speed bar end aligns 1:1 with Recent dumbbell dot`);
+    assert.ok(speedCheck.every(r => r.scaleAligned), `${engine}: Model Speed scale aligns with visual tracks`);
+    assert.ok(speedCheck.every(r => r.midTickCentered), `${engine}: Model Speed 30 midpoint tick centers at 50% of track`);
     const firstCircle = page.locator('#preview-main .scatter-plot circle').first();
     await firstCircle.scrollIntoViewIfNeeded();
     const circleBox = await firstCircle.boundingBox();
     await page.mouse.move(circleBox.x + circleBox.width / 2, circleBox.y + circleBox.height / 2);
+    const hoveredDot = await firstCircle.evaluate(el => ({r: parseFloat(getComputedStyle(el).r), stroke: getComputedStyle(el).stroke}));
+    assert.ok(Math.abs(hoveredDot.r - 4.8) <= 0.1, `${engine}: scatter dot enlarges to 4.8px on hover (got ${hoveredDot.r}px)`);
+    assert.equal(hoveredDot.stroke, 'none', `${engine}: scatter dot stays borderless on hover`);
     const tipVisible = await page.locator('.chart-tooltip').isVisible();
     assert.equal(tipVisible, true, `${engine}: scatter hover displays chart tooltip`);
     const tipBounds = await page.locator('.chart-tooltip').boundingBox();
@@ -111,7 +162,7 @@ for (const engine of ['chromium', 'webkit']) {
       assert.ok((l1 + 0.05) / (l2 + 0.05) >= 4.5, `${engine}: status pill meets WCAG AA contrast`);
     }
 
-    // 4. Credentials default layering keeps Codex in front, while hovering a rear card brings it forward.
+    // 4. Credentials restores compact triangular overlap stack and Keeper 1-line 30-cell 9px 5h health strip.
     await page.locator('#tab-credentials').click();
     await page.mouse.move(10, 10);
     const defaultZ = await page.evaluate(() => ({
@@ -119,26 +170,111 @@ for (const engine of ['chromium', 'webkit']) {
       accent: Number(getComputedStyle(document.querySelector('#preview-accent')).zIndex)
     }));
     assert.ok(defaultZ.main > defaultZ.accent, `${engine}: Codex defaults to foreground`);
-    const rearClear = await page.evaluate(() => {
+    const credLayout = await page.evaluate(() => {
+      const comp = document.querySelector('.composition').getBoundingClientRect();
       const main = document.querySelector('#preview-main').getBoundingClientRect();
+      const accent = document.querySelector('#preview-accent').getBoundingClientRect();
       const third = document.querySelector('#preview-third').getBoundingClientRect();
+      const sideClear = accent.right <= third.left + 1;
+      const overlappingY = main.top < accent.bottom - 15 && main.top < third.bottom - 15;
+      const overlappingX = main.left < accent.right - 20 && main.right > third.left + 20;
       const claudeClear = [...document.querySelectorAll('#preview-accent .cred-health-strip strong, #preview-accent .quota-meter strong')].every(el => el.getBoundingClientRect().right <= third.left + 1);
-      const tracksClear = [...document.querySelectorAll('#preview-accent .quota-track, #preview-third .quota-track')].every(el => el.getBoundingClientRect().bottom <= main.top + 1);
-      return claudeClear && tracksClear;
+      const rearTopContentClear = [...document.querySelectorAll('#preview-accent .credential-title, #preview-accent .cred-metrics, #preview-accent .cred-health-strip, #preview-accent .quota-track, #preview-accent .quota-meter strong, #preview-accent .quota-meter-meta, #preview-third .credential-title, #preview-third .cred-metrics, #preview-third .cred-health-strip, #preview-third .quota-track, #preview-third .quota-meter strong, #preview-third .quota-meter-meta')].every(el => el.getBoundingClientRect().bottom <= main.top + 1);
+      const metricsBorderless = getComputedStyle(document.querySelector('#preview-main .cred-metrics')).borderTopWidth === '0px' && getComputedStyle(document.querySelector('#preview-main .cred-health-strip')).borderTopWidth === '0px';
+      const noExtraHealthHead = document.querySelectorAll('#screen .cred-health-head').length === 0;
+      const strips = [...document.querySelectorAll('#screen .cred-health-strip')].map(strip => {
+        const cells = [...strip.querySelectorAll('.cred-health-cells i')];
+        return {
+          height: strip.getBoundingClientRect().height,
+          count: cells.length,
+          uniform9px: cells.every(c => Math.abs(c.getBoundingClientRect().height - 9) <= 0.5),
+          hasQuiet: cells.some(c => c.classList.contains('quiet')),
+          minWidth: Math.min(...cells.map(c => c.getBoundingClientRect().width))
+        };
+      });
+      return {compHeight: comp.height, sideClear, overlappingY, overlappingX, claudeClear, rearTopContentClear, metricsBorderless, noExtraHealthHead, strips};
     });
-    assert.equal(rearClear, true, `${engine}: rear Claude and Antigravity quota bars/percentages are unobstructed`);
+    assert.ok(credLayout.compHeight <= 540, `${engine}: desktop credentials composition stays compact (${credLayout.compHeight.toFixed(1)}px <= 540px)`);
+    assert.equal(credLayout.sideClear, true, `${engine}: rear Claude and Antigravity cards sit cleanly side-by-side`);
+    assert.equal(credLayout.overlappingY, true, `${engine}: Codex overlaps lower corners of rear Claude and Antigravity cards`);
+    assert.equal(credLayout.overlappingX, true, `${engine}: Codex bridges horizontally across both rear cards`);
+    assert.equal(credLayout.claudeClear, true, `${engine}: rear Claude scores are unobstructed`);
+    assert.equal(credLayout.rearTopContentClear, true, `${engine}: rear Claude and Antigravity headers, metrics, 5h strips, and quota bars + percentages stay completely unobstructed above Codex`);
+    assert.equal(credLayout.metricsBorderless, true, `${engine}: credential metrics and health strip are borderless`);
+    assert.equal(credLayout.noExtraHealthHead, true, `${engine}: compact 5h health strip has no extra header row`);
+    assert.equal(credLayout.strips.length, 3);
+    assert.ok(credLayout.strips.every(s => s.height <= 22 && s.count === 30 && s.uniform9px && s.hasQuiet && s.minWidth >= 4), `${engine}: all 3 credentials render Keeper 1-line 30-cell 9px uniform health strips`);
     for (const checkWidth of [1100, 1200]) {
       await page.setViewportSize({width: checkWidth, height: 900});
       const subClear = await page.evaluate(w => {
+        const comp = document.querySelector('.composition').getBoundingClientRect();
         const main = document.querySelector('#preview-main').getBoundingClientRect();
-        return [...document.querySelectorAll('#preview-accent .quota-track, #preview-third .quota-track')].every(el => {
+        const accent = document.querySelector('#preview-accent').getBoundingClientRect();
+        const third = document.querySelector('#preview-third').getBoundingClientRect();
+        const quotasClear = [...document.querySelectorAll('#preview-accent .quota-track, #preview-accent .quota-meter strong, #preview-third .quota-track, #preview-third .quota-meter strong')].every(el => {
           const r = el.getBoundingClientRect();
           return w < 1200 ? r.top >= main.bottom - 1 : r.bottom <= main.top + 1;
         });
+        const overlapOk = w < 1200 ? accent.top >= main.bottom - 1 : (comp.height <= 540 && main.top < accent.bottom - 15 && main.top < third.bottom - 15);
+        return quotasClear && overlapOk;
       }, checkWidth);
-      assert.equal(subClear, true, `${engine}/${checkWidth}: credential quota tracks stay unobstructed`);
+      assert.equal(subClear, true, `${engine}/${checkWidth}: credential layout maintains expected stacking/overlap and unobstructed quotas`);
     }
     await page.setViewportSize({width: 1440, height: 900});
+
+    // 4b. Plan badges display Max (no Max 5x), animate when motion is enabled, and pause under reduced motion.
+    assert.doesNotMatch(await page.locator('body').innerText(), /Max 5x/);
+    const credBadges = await page.locator('#screen .plan-badge').allInnerTexts();
+    assert.deepEqual(credBadges.map(s => s.trim()), ['Pro 20x', 'Max', 'Pro'], `${engine}: credentials plan badges show Pro 20x, Max, Pro`);
+    const roiBadges = await page.locator('#detail-quota .plan-badge').allInnerTexts();
+    assert.deepEqual(roiBadges.map(s => s.trim()), ['Pro 20x', 'Max', 'Pro'], `${engine}: ROI plan badges show Pro 20x, Max, Pro`);
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    const badgeAnims = await page.evaluate(() => [...document.querySelectorAll('#screen .plan-badge, #detail-quota .plan-badge')].map(el => ({
+      text: el.textContent.trim(),
+      sheen: getComputedStyle(el, '::before').animationName,
+      flow: getComputedStyle(el.querySelector('.plan-badge-flow')).animationName,
+      corona: getComputedStyle(el.querySelector('.plan-badge-corona')).animationName
+    })));
+    assert.equal(badgeAnims.length, 6);
+    for (const item of badgeAnims) {
+      assert.notEqual(item.sheen, 'none', `${engine}: ${item.text} sheen animates`);
+      assert.notEqual(item.flow, 'none', `${engine}: ${item.text} solar flow animates`);
+      assert.notEqual(item.corona, 'none', `${engine}: ${item.text} corona animates`);
+    }
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const pausedAnims = await page.evaluate(() => [...document.querySelectorAll('#screen .plan-badge')].every(el =>
+      getComputedStyle(el, '::before').animationName === 'none' &&
+      getComputedStyle(el.querySelector('.plan-badge-flow')).animationName === 'none' &&
+      getComputedStyle(el.querySelector('.plan-badge-corona')).animationName === 'none'
+    ));
+    assert.equal(pausedAnims, true, `${engine}: reduced motion pauses all plan badge animations`);
+
+    // 4c. Antigravity & Gemini vector defs are intact with zero duplicate SVG IDs across the whole DOM.
+    const svgCheck = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('svg [id]')].map(el => el.id);
+      const agMasks = document.querySelectorAll('[data-provider="antigravity"] svg mask').length;
+      const agFilters = document.querySelectorAll('[data-provider="antigravity"] svg filter').length;
+      const gemPaths = document.querySelectorAll('#detail-diagnostics [data-provider="gemini"] svg path').length;
+      const gemGrads = document.querySelectorAll('#detail-diagnostics [data-provider="gemini"] svg linearGradient').length;
+      return {total: ids.length, unique: new Set(ids).size, agMasks, agFilters, gemPaths, gemGrads};
+    });
+    assert.equal(svgCheck.total, svgCheck.unique, `${engine}: zero duplicate SVG IDs across page`);
+    assert.ok(svgCheck.agMasks >= 2 && svgCheck.agFilters >= 22, `${engine}: Antigravity renders exact masked blur blobs`);
+    assert.equal(svgCheck.gemPaths, 4, `${engine}: Gemini renders exact 4-layer vector star`);
+    assert.equal(svgCheck.gemGrads, 3, `${engine}: Gemini renders 3 directional gradients`);
+
+    // 4d. Token Share ribbon SVG gets generous horizontal width and borderless Keeper rows.
+    const ribbonMetrics = await page.locator('#detail-diagnostics .ribbon-stage').evaluate(stage => {
+      const sr = stage.getBoundingClientRect();
+      const svg = stage.querySelector('.ribbon-svg').getBoundingClientRect();
+      const total = stage.querySelector('.ribbon-total');
+      const rowStyle = getComputedStyle(stage.querySelector('.ribbon-row'));
+      return {ratio: svg.width / sr.width, totalText: total.textContent.trim(), rowBg: rowStyle.backgroundColor, rowBorderTop: rowStyle.borderTopWidth};
+    });
+    assert.ok(ribbonMetrics.ratio >= 0.35, `${engine}: Token Share SVG takes >= 35% of ribbon-stage width (${(ribbonMetrics.ratio * 100).toFixed(1)}%)`);
+    assert.equal(ribbonMetrics.totalText, '100%');
+    assert.equal(ribbonMetrics.rowBg, 'rgba(0, 0, 0, 0)', `${engine}: Token Share rows are borderless without pill boxes`);
+    assert.equal(ribbonMetrics.rowBorderTop, '0px');
     const claudeCard = page.locator('#preview-accent');
     await claudeCard.scrollIntoViewIfNeeded();
     const claudeBox = await claudeCard.boundingBox();
@@ -190,6 +326,25 @@ for (const engine of ['chromium', 'webkit']) {
       const ratio = (Math.max(luminance(idxContrast.fg), luminance(idxContrast.bg)) + 0.05) / (Math.min(luminance(idxContrast.fg), luminance(idxContrast.bg)) + 0.05);
       assert.ok(ratio >= 4.5, `${engine} (${dark ? 'dark' : 'light'}): principle-index meets WCAG AA contrast (${ratio.toFixed(2)})`);
       if (dark) {
+        await page.locator('#tab-realtime').click();
+        const scatterDark = await page.evaluate(() => {
+          const dot = document.querySelector('#preview-main .scatter-plot circle.scatter-dot');
+          const st = getComputedStyle(dot);
+          return {
+            fill: st.fill,
+            stroke: st.stroke,
+            ttftLine: getComputedStyle(document.querySelector('#preview-main [data-scatter-ref="ttft"]')).stroke,
+            latLine: getComputedStyle(document.querySelector('#preview-main [data-scatter-ref="latency"]')).stroke,
+            skyText: getComputedStyle(document.querySelector('#preview-main .scatter-ref-label.sky')).fill,
+            roseText: getComputedStyle(document.querySelector('#preview-main .scatter-ref-label.rose')).fill
+          };
+        });
+        assert.equal(scatterDark.fill, 'rgba(94, 234, 212, 0.72)', `${engine} (dark): scatter dots match Keeper dark translucent teal`);
+        assert.equal(scatterDark.stroke, 'none', `${engine} (dark): scatter dots remain borderless`);
+        assert.equal(scatterDark.ttftLine, 'rgb(125, 211, 252)', `${engine} (dark): TTFT ref line matches Keeper dark`);
+        assert.equal(scatterDark.latLine, 'rgb(253, 164, 175)', `${engine} (dark): latency ref line matches Keeper dark`);
+        assert.equal(scatterDark.skyText, 'rgb(125, 211, 252)', `${engine} (dark): TTFT ref label matches Keeper dark`);
+        assert.equal(scatterDark.roseText, 'rgb(253, 164, 175)', `${engine} (dark): latency ref label matches Keeper dark`);
         const ribbonContrasts = await page.locator('#detail-diagnostics .ribbon-share').evaluateAll(nodes => nodes.map(el => {
           const toRgb = css => {
             const c = document.createElement('canvas'); c.width = c.height = 1;

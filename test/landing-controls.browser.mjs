@@ -4,7 +4,7 @@ const {launchBrowser}=await import(process.env.BROWSER_TEST_RUNTIME);
 const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
 for(const engine of ['chromium','webkit']){
  const browser=await launchBrowser(engine);
- try{for(const width of [390,728,1920]){
+ try{for(const width of [320,390,728,1440,1920]){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.route('https://keeper.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
@@ -23,9 +23,28 @@ for(const engine of ['chromium','webkit']){
    assert.equal(dimensions.length,3);
    assert.ok(dimensions.every(item=>Math.abs(item.width-dimensions[0].width)<1 && Math.abs(item.height-dimensions[0].height)<1));
    assert.equal(await page.locator('.open-preview,[data-open]').count(),0);
-   assert.equal(await page.locator('.hero .hero-actions a').nth(1).getAttribute('href'),'https://willxup.github.io/cpa-usage-keeper/');
-   assert.match(await page.locator('.hero .hero-actions a').nth(1).getAttribute('title'),/keeper-demo/);
-   assert.equal(await page.locator('.hero .hero-actions a').nth(2).getAttribute('href'),'https://github.com/Willxup/cpa-usage-keeper');
+   assert.equal(await page.locator('#demo-trigger').getAttribute('href'),'https://willxup.github.io/cpa-usage-keeper/');
+   assert.equal(await page.locator('#demo-trigger').getAttribute('title'),null);
+   assert.equal(await page.locator('#demo-trigger').getAttribute('aria-controls'),'demo-popover');
+   assert.equal(await page.locator('#demo-trigger').getAttribute('aria-expanded'),'false');
+   assert.equal(await page.locator('#demo-popover').isVisible(),false);
+   assert.equal(await page.locator('.hero .hero-actions .button.github').getAttribute('href'),'https://github.com/Willxup/cpa-usage-keeper');
+   // Live Demo popover click, password display, one-click copy, viewport containment, and Escape/outside dismissal.
+   await page.locator('#demo-trigger').click();
+   assert.equal(await page.locator('#demo-popover').isVisible(),true,`${engine}/${width}/${language}: clicking Live Demo opens popover`);
+   assert.equal(await page.locator('#demo-trigger').getAttribute('aria-expanded'),'true');
+   assert.equal(await page.locator('#demo-popover .demo-popover-code').textContent(),'keeper-demo');
+   assert.equal(await page.locator('#demo-popover .demo-popover-open').getAttribute('href'),'https://willxup.github.io/cpa-usage-keeper/');
+   const popBounds=await page.locator('#demo-popover').boundingBox();
+   assert.ok(popBounds.x>=0 && popBounds.x+popBounds.width<=width+0.5,`${engine}/${width}/${language}: demo popover fits inside viewport`);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${engine}/${width}/${language}: open popover causes zero horizontal overflow`);
+   await page.locator('#demo-copy').click();
+   await page.waitForFunction(() => document.querySelector('#demo-copy')?.dataset.copied === 'true');
+   assert.equal(await page.locator('#demo-copy').getAttribute('data-copied'),'true');
+   assert.equal(await page.locator('#demo-copy-label').textContent(),{en:'Copied','zh-cn':'已复制','zh-tw':'已複製'}[language]);
+   await page.keyboard.press('Escape');
+   assert.equal(await page.locator('#demo-popover').isVisible(),false,`${engine}/${width}/${language}: Escape closes demo popover`);
+   assert.equal(await page.locator('#demo-trigger').getAttribute('aria-expanded'),'false');
    if(language==='en') assert.equal(await page.locator('.hero [data-t="start"]').textContent(),'Get Started');
    assert.ok(dimensions.every(item=>!item.overflow));
    assert.equal(await page.locator('.install-choice').count(),6);
@@ -39,6 +58,29 @@ for(const engine of ['chromium','webkit']){
    if(language==='en') assert.match(await page.locator('[data-t="startTitle"]').textContent(),/Your History\./);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
+  if(width>=1440){
+   // Desktop hover opens popover, moving across hover bridge keeps it open, and leaving dismisses it.
+   await page.mouse.move(10,10);
+   const trigBox=await page.locator('#demo-trigger').boundingBox();
+   await page.mouse.move(trigBox.x+trigBox.width/2,trigBox.y+trigBox.height/2);
+   assert.equal(await page.locator('#demo-popover').isVisible(),true,`${engine}/${width}: hovering Live Demo opens popover`);
+   const popBox=await page.locator('#demo-popover').boundingBox();
+   await page.mouse.move(popBox.x+popBox.width/2,popBox.y+popBox.height/2);
+   assert.equal(await page.locator('#demo-popover').isVisible(),true,`${engine}/${width}: hover bridge keeps popover open`);
+   await page.mouse.move(10,10);
+   await page.waitForFunction(()=>document.querySelector('#demo-popover').hidden);
+  }
+  // Outside click closes pinned popover, and dark mode keeps popover inside viewport with zero overflow.
+  await page.locator('#theme-toggle').click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.locator('#demo-trigger').click();
+  assert.equal(await page.locator('#demo-popover').isVisible(),true);
+  const darkPop=await page.locator('#demo-popover').boundingBox();
+  assert.ok(darkPop.x>=0 && darkPop.x+darkPop.width<=width+0.5,`${engine}/${width}: dark-mode demo popover fits inside viewport`);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${engine}/${width}: dark-mode open popover has zero overflow`);
+  await page.locator('.hero-logo').click();
+  assert.equal(await page.locator('#demo-popover').isVisible(),false,`${engine}/${width}: clicking outside closes demo popover`);
+  await page.locator('#theme-toggle').click();
   await page.locator('#language').focus();await page.keyboard.press('ArrowDown');
   assert.equal(await page.locator('[data-language="en"]').evaluate(el=>el===document.activeElement),true);
   await page.keyboard.press('End');assert.equal(await page.locator('[data-language="zh-tw"]').evaluate(el=>el===document.activeElement),true);
@@ -68,7 +110,7 @@ for(const engine of ['chromium','webkit']){
   assert.equal(await page.locator('html').getAttribute('lang'),'zh-cn');
   assert.equal(await page.locator('#language-menu').isVisible(),false,'menu closes even if replaceState throws');
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${engine}/${width}: 3 equal hero buttons, 6 Bento deployments, dark theme persistence, footer >=11px, localized menu & keyboard`);
+  console.log(`PASS ${engine}/${width}: 3 equal hero buttons, Live Demo popover + copy, 6 Bento deployments, dark theme persistence, footer >=11px, localized menu & keyboard`);
   await page.close();
  }}finally{await browser.close()}
 }
